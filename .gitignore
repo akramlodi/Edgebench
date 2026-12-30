@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.*cache/
+.DS_Store
+work/
+*.pt
+*.onnx*
+*.npy
+*.npz
+*.joblib
+.env*
