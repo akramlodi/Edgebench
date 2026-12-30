@@ -6,12 +6,12 @@ The [native study](native/README.md) covers 30 configurations with three fresh-p
 
 ### Recommended models
 
-| Task | Model | Held-out macro F1 | Held-out accuracy | Size MiB | Worst native P95 ms |
-|:---|:---|---:|---:|---:|---:|
-| FaultSense | Fine-tuned CNN, FP32, not pruned | 0.976 | 97.5% | 0.0269 | 0.0173 |
-| Digits | Small student, static INT8, trained on labels | 0.978 | 97.8% | 0.0319 | 0.0575 |
+| Task | Model | Held-out macro F1 | Held-out accuracy | Size MiB | Worst native P95 ms | Worst Linux P95 ms |
+|:---|:---|---:|---:|---:|---:|---:|
+| FaultSense | Fine-tuned CNN, FP32, not pruned | 0.976 | 97.5% | 0.0269 | 0.0173 | 0.0158 |
+| Digits | Small student, static INT8, trained on labels | 0.978 | 97.8% | 0.0319 | 0.0575 | 0.0594 |
 
-These come from the [compression study](#compression-study-with-equal-training-controls) and replace the earlier choices below, which were made from a smaller set of candidates.
+These come from the [compression study](#compression-study-with-equal-training-controls) and replace the earlier choices below, which were made from a smaller set of candidates. Linux values use one CPU and 256 MiB and come from the [Linux check](#linux-check-of-the-recommended-models).
 
 ### Compression study with equal-training controls
 
@@ -31,8 +31,6 @@ Values are the best validation macro F1 per seed, listed in the [seed record](ev
 - **Architecture mattered most.** The digits student reached 0.956 validation F1 at 0.050 ms P50 after static quantization, about 15 times faster than static ResNet-18. A small network suits this simple task, and the result may not carry over to harder ones.
 
 The original budgets were applied to these candidates. FaultSense maximized F1 and [chose the fine-tuned CNN](evidence/compression-fault-2.selection.json), which [scored 0.9761 macro F1](evidence/compression-fault-2.selection.test.json) on held-out data against 0.9169 for the pruned CNN. Digits minimized P95 and [chose the static student](evidence/compression-digits-14.selection.json), which [scored 0.9775](evidence/compression-digits-14.selection.test.json) against 0.9554 for static ResNet-18. Selection used validation data only, but this is the second model per task confirmed on each test split. Fine-tuned ResNet-18 had the highest digits validation F1 at 0.993 and is the choice when quality matters more than latency.
-
-These models were not run on Linux. The fine-tuned CNN has the same architecture as the original CNN, so the original's Linux latency is a reasonable guide.
 
 ### First native deployment decisions
 
@@ -109,6 +107,17 @@ Static quantization halved the smallest working cap for ResNet-18 and made no di
 ### Linux deployment decisions
 
 The native budgets were applied to the one CPU, 256 MiB results, before the compression study added stronger candidates. They selected the same two models. Validation chose the [tuned FP32 CNN](evidence/linux-fault-0.selection.json) and [static ResNet-18](evidence/linux-digits-11.selection.json). On held-out data the [CNN](evidence/linux-fault-0.selection.test.json) had 0.0099 ms P95, 0.004% misses and 0.9169 macro F1. [ResNet-18](evidence/linux-digits-11.selection.test.json) had 0.884 ms P95, no misses and 95.56% accuracy. The same artifacts were already confirmed on this test split in the native study, so these runs confirm Linux latency and identical quality. They are not new evidence of generalization.
+
+### Linux check of the recommended models
+
+The [recommended model study](linux-recommended/README.md) ran the same artifacts in ARM64 containers. The original budgets at one CPU and 256 MiB again selected the [fine-tuned CNN](evidence/linux-recommended-fault-0.selection.json) and the [static student](evidence/linux-recommended-digits-9.selection.json).
+
+- **Fine-tuned CNN, FP32.** Worst P95 was 0.0158 ms against 0.0103 ms for the pruned CNN, with validation F1 of 0.976 against 0.950. With a background CPU worker and 128 MiB of allocated memory it was 0.0167 ms, with 0.07% worst misses of the 0.1 ms deadline.
+- **Fine-tuned CNN, static.** Quantization cut mean P50 by 15% and cost 0.002 F1, unlike for the pruned CNN, where it was slower on Linux. It is a sound alternative when size or latency matters more.
+- **Static student.** Worst P95 was 0.0594 ms against 0.846 ms for static fine-tuned ResNet-18. Under the same CPU and memory pressure it was 0.0630 ms, with 0.13% worst misses of its 5 ms deadline. Those rare stalls come from sharing one CPU, because 99% of calls finished within 0.08 ms.
+- **Memory.** Both ran at a 32 MiB cap and were killed at 24 MiB in every repetition. Peak process RSS was 68 to 70 MiB, which remains the safer planning figure.
+
+Confirmation runs gave the same held-out quality as on macOS, with P95 of [0.0154 ms](evidence/linux-recommended-fault-0.selection.test.json) and [0.0594 ms](evidence/linux-recommended-digits-9.selection.test.json). They reuse the test splits and check Linux behavior only.
 
 ## Evidence
 

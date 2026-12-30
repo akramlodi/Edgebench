@@ -1,0 +1,42 @@
+# The recommended models under the Linux budgets, stress and small memory caps.
+[settings]
+cpus = 1
+memory = 256
+iterations = 50000
+deadline = 0.1
+
+[[group]]
+models = ["fault/cnn-ft/fp32","fault/cnn-ft/static","fault/tuned/fp32"]
+
+[[group]]
+models = ["fault/cnn-ft/fp32"]
+[group.grid]
+busy = [1]
+pressure = [0,128]
+
+[[group]]
+models = ["fault/cnn-ft/fp32"]
+[group.grid]
+memory = [24,32,48]
+iterations = [5000]
+
+[[group]]
+models = ["digits/student/fp32","digits/student/static","digits/pruned-ft/static","digits/resnet18-ft/static"]
+[group.grid]
+deadline = [5.0]
+iterations = [5000]
+
+[[group]]
+models = ["digits/student/static"]
+[group.grid]
+deadline = [5.0]
+iterations = [20000]
+busy = [1]
+pressure = [0,128]
+
+[[group]]
+models = ["digits/student/static"]
+[group.grid]
+deadline = [5.0]
+memory = [24,32,48]
+iterations = [5000]

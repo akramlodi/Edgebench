@@ -1,0 +1,69 @@
+{
+  "config": {
+    "batch": 1,
+    "threads": 1,
+    "inter": 1,
+    "mode": "sequential",
+    "graph": "enable_all",
+    "warmup": 50,
+    "iterations": 50000,
+    "seed": 447,
+    "deadline": 0.1,
+    "split": "test",
+    "cpus": 1,
+    "memory": 256,
+    "task": "fault",
+    "model": "cnn-ft",
+    "variant": "fp32"
+  },
+  "env": {
+    "os": "Linux-6.8.0-117-generic-aarch64-with-glibc2.41",
+    "arch": "aarch64",
+    "cpu": "",
+    "cores": 4,
+    "ram": 3040342016,
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "runtime": "1.32.0",
+    "time": 1798645319.4615917
+  },
+  "size": 0.026905059814453125,
+  "parameters": 6894,
+  "sha256": "214f902722b2ba4352046ddb1106b223906d58a49d07a62565708ce9dd8b6b65",
+  "rss": 67.7734375,
+  "overhead": 34.9609375,
+  "baseline": 32.8125,
+  "load": 2.167186,
+  "cold": 2.401114,
+  "p50": 0.013959,
+  "p95": 0.015417,
+  "p99": 0.023001,
+  "mean": 0.01457908,
+  "std": 0.02034939194356628,
+  "pre": 0.0035801385200000006,
+  "post": 0.00659534308,
+  "pipeline95": 0.026668,
+  "throughput": 39696.061106096735,
+  "cpu": 100.03407398736377,
+  "misses": 0.00048,
+  "stable": true,
+  "predictions": "1541ab47928ab6e883f264bee54192c7f27c0be771e872dc8b4661cf381fad58",
+  "accuracy": 0.974910394265233,
+  "f1": 0.9760762750431059,
+  "head_f1": [
+    1.0,
+    1.0,
+    0.996856924588017,
+    0.9074481755844066
+  ],
+  "cgroup": {
+    "cpu_max": [
+      100000,
+      100000
+    ],
+    "memory_max": 268435456,
+    "peak": 36634624,
+    "cpu_stat": "usage_usec 1500216\nuser_usec 1484213\nsystem_usec 16002\ncore_sched.force_idle_usec 0\nnr_periods 15\nnr_throttled 8\nthrottled_usec 392479\nnr_bursts 0\nburst_usec 0\n",
+    "events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+  }
+}

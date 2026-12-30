@@ -1,0 +1,98 @@
+{
+  "winner": {
+    "id": 0,
+    "config": {
+      "batch": 1,
+      "threads": 1,
+      "inter": 1,
+      "mode": "sequential",
+      "graph": "enable_all",
+      "warmup": 50,
+      "iterations": 50000,
+      "seed": 447,
+      "deadline": 0.1,
+      "split": "val",
+      "cpus": 1,
+      "memory": 256,
+      "task": "fault",
+      "model": "cnn-ft",
+      "variant": "fp32"
+    },
+    "env": {
+      "os": "Linux-6.8.0-117-generic-aarch64-with-glibc2.41",
+      "arch": "aarch64",
+      "cpu": "",
+      "cores": 4,
+      "ram": 3040342016,
+      "python": "3.12.16",
+      "numpy": "2.3.5",
+      "runtime": "1.32.0",
+      "time": 1798645251.1272
+    },
+    "size": 0.026905059814453125,
+    "parameters": 6894,
+    "sha256": "214f902722b2ba4352046ddb1106b223906d58a49d07a62565708ce9dd8b6b65",
+    "rss": 67.546875,
+    "overhead": 34.7265625,
+    "baseline": 32.8203125,
+    "load": 1.7019853333333332,
+    "cold": 1.8988976666666666,
+    "p50": 0.013959,
+    "p95": 0.015834,
+    "p99": 0.019709,
+    "mean": 0.014570820320000002,
+    "std": 0.07137456698095208,
+    "pre": 0.003771934866666667,
+    "post": 0.007161302253333334,
+    "pipeline95": 0.028209,
+    "throughput": 38538.924984653575,
+    "cpu": 96.06189567249545,
+    "misses": 0.0003,
+    "stable": true,
+    "predictions": "bf07f9fc18770678e446eebebf5b02ade978642dead680563bac6d1c6d3c98fd",
+    "accuracy": 0.9765100671140939,
+    "f1": 0.9764390029595067,
+    "head_f1": [
+      1.0,
+      0.9966156615661566,
+      1.0,
+      0.90914035027187
+    ],
+    "cgroup": {
+      "cpu_max": [
+        100000,
+        100000
+      ],
+      "memory_max": 268435456,
+      "peak": 36499456,
+      "cpu_stat": "usage_usec 1440408\nuser_usec 1422441\nsystem_usec 17967\ncore_sched.force_idle_usec 0\nnr_periods 14\nnr_throttled 7\nthrottled_usec 258431\nnr_bursts 0\nburst_usec 0\n",
+      "events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+    },
+    "cgroup_peak_mib": 34.91796875,
+    "p95_runs": [
+      0.015834,
+      0.015417,
+      0.015209
+    ],
+    "p50_runs": [
+      0.013834,
+      0.014,
+      0.014043
+    ]
+  },
+  "limits": {
+    "p95": 0.1,
+    "rss": 100.0,
+    "size": 0.03,
+    "f1": 0.9,
+    "misses": 0.01
+  },
+  "objective": "f1",
+  "eligible": 3,
+  "pareto": [
+    0,
+    1,
+    2
+  ],
+  "reason": "Best f1 among 3 stable feasible configurations, ties favor F1 then P95, RSS and size"
+}
