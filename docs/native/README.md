@@ -10,6 +10,10 @@ Teal represents ORT FP32, orange static QDQ, magenta dynamic and purple PyTorch.
 
 ![Trade-offs](digits.png)
 
+![Comparisons](digits-comparisons.png)
+
+Latency markers and bars show mean P50. Whiskers span the fastest and slowest repetition.
+
 Frontier IDs [15]
 
 | ID | Configuration | Accuracy | Macro F1 | MiB | RSS MiB | P50 ms | P95 ms | P99 ms | Samples/s | Miss % |
@@ -25,9 +29,30 @@ Frontier IDs [15]
 | 27 | resnet18 fp32 parallel | 0.9444 | 0.9444 | 42.64552 | 127.7 | 4.00453 | 4.17702 | 4.42517 | 247 | 100.000 |
 | 29 | resnet18 fp32 b8 | 0.9444 | 0.9444 | 42.64552 | 125.9 | 33.08108 | 33.55954 | 34.05821 | 241 | 100.000 |
 
+### Startup, pipeline and CPU
+
+Repetition means, except worst pipeline P95 and worst memory overhead. Load and cold start exclude process launch and library imports. Cold start is the time through the first prediction.
+
+| ID | Configuration | Parameters | Load ms | Cold start ms | Preprocess ms | Model mean ± SD ms | Postprocess ms | Pipeline P95 ms | CPU % | Overhead MiB |
+|---:|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 13 | resnet18 torch | 11,181,642 | 580.69 | 592.52 | 0.0109 | 2.9943 ± 0.0706 | 0.0120 | 3.1508 | 100 | 282.2 |
+| 14 | resnet18 fp32 | 11,181,642 | 15.46 | 20.24 | 0.0160 | 3.9988 ± 0.2252 | 0.0138 | 4.2172 | 100 | 95.9 |
+| 15 | resnet18 static | 11,181,642 | 16.90 | 17.95 | 0.0068 | 0.7557 ± 0.0323 | 0.0054 | 0.8115 | 100 | 60.4 |
+| 18 | resnet18 fp32 2t | 11,181,642 | 10.38 | 13.18 | 0.0117 | 2.3503 ± 0.1289 | 0.0113 | 2.4741 | 200 | 96.4 |
+| 19 | resnet18 fp32 4t | 11,181,642 | 10.44 | 12.47 | 0.0125 | 1.7325 ± 0.2133 | 0.0135 | 2.0560 | 399 | 96.6 |
+| 23 | resnet18 fp32 disable_all | 11,181,642 | 11.83 | 16.09 | 0.0119 | 3.7566 ± 0.1435 | 0.0126 | 3.9315 | 100 | 95.8 |
+| 24 | resnet18 fp32 basic | 11,181,642 | 10.64 | 14.99 | 0.0120 | 3.7587 ± 0.1225 | 0.0124 | 3.9350 | 100 | 95.9 |
+| 25 | resnet18 fp32 extended | 11,181,642 | 10.18 | 14.39 | 0.0120 | 3.7469 ± 0.0988 | 0.0126 | 3.9299 | 100 | 96.1 |
+| 27 | resnet18 fp32 parallel | 11,181,642 | 17.26 | 22.81 | 0.0121 | 4.0293 ± 0.1644 | 0.0127 | 4.2102 | 200 | 98.5 |
+| 29 | resnet18 fp32 b8 | 11,181,642 | 11.44 | 45.25 | 0.0440 | 33.1283 ± 0.3244 | 0.0266 | 33.6343 | 100 | 96.0 |
+
 ## fault
 
 ![Trade-offs](fault.png)
+
+![Comparisons](fault-comparisons.png)
+
+Latency markers and bars show mean P50. Whiskers span the fastest and slowest repetition.
 
 Frontier IDs [2, 6, 7, 8, 9, 11, 12, 20, 21]
 
@@ -53,3 +78,30 @@ Frontier IDs [2, 6, 7, 8, 9, 11, 12, 20, 21]
 | 22 | cnn fp32 extended | 0.9270 | 0.9264 | 0.02691 | 58.8 | 0.01668 | 0.01788 | 0.02242 | 34135 | 0.000 |
 | 26 | cnn fp32 parallel | 0.9270 | 0.9264 | 0.02691 | 58.8 | 0.01715 | 0.01779 | 0.02117 | 34173 | 0.000 |
 | 28 | cnn fp32 b8 | 0.9270 | 0.9264 | 0.02691 | 59.2 | 0.07867 | 0.08588 | 0.08983 | 81931 | 0.000 |
+
+### Startup, pipeline and CPU
+
+Repetition means, except worst pipeline P95 and worst memory overhead. Load and cold start exclude process launch and library imports. Cold start is the time through the first prediction.
+
+| ID | Configuration | Parameters | Load ms | Cold start ms | Preprocess ms | Model mean ± SD ms | Postprocess ms | Pipeline P95 ms | CPU % | Overhead MiB |
+|---:|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | cnn torch | 6,894 | 294.58 | 302.42 | 0.0035 | 0.0396 ± 0.0012 | 0.0069 | 0.0529 | 100 | 193.9 |
+| 1 | cnn fp32 | 6,894 | 1.63 | 1.82 | 0.0041 | 0.0168 ± 0.0015 | 0.0081 | 0.0308 | 100 | 29.4 |
+| 2 | cnn static | 6,894 | 2.50 | 2.69 | 0.0037 | 0.0110 ± 0.0006 | 0.0064 | 0.0220 | 98 | 29.9 |
+| 3 | gru torch | 5,806 | 294.98 | 310.63 | 0.0039 | 0.3031 ± 0.0329 | 0.0074 | 0.3412 | 100 | 194.0 |
+| 4 | gru fp32 | 5,806 | 2.21 | 2.49 | 0.0038 | 0.0810 ± 0.0069 | 0.0079 | 0.1009 | 100 | 29.7 |
+| 5 | gru dynamic | 5,806 | 2.89 | 3.30 | 0.0037 | 0.0695 ± 0.0094 | 0.0078 | 0.1042 | 100 | 29.7 |
+| 6 | scratch fp32 | 2,686 | 14.19 | 15.11 | 0.0049 | 0.0112 ± 0.0011 | 0.0079 | 0.0250 | 97 | 29.4 |
+| 7 | scratch static | 2,686 | 2.59 | 3.03 | 0.0033 | 0.0093 ± 0.0008 | 0.0065 | 0.0210 | 100 | 29.8 |
+| 8 | distilled fp32 | 2,686 | 2.02 | 2.22 | 0.0040 | 0.0113 ± 0.0008 | 0.0078 | 0.0243 | 100 | 29.3 |
+| 9 | distilled static | 2,686 | 2.34 | 2.52 | 0.0032 | 0.0091 ± 0.0008 | 0.0063 | 0.0205 | 100 | 29.8 |
+| 10 | pruned fp32 | 2,686 | 1.98 | 2.18 | 0.0039 | 0.0111 ± 0.0011 | 0.0077 | 0.0244 | 100 | 29.3 |
+| 11 | tuned fp32 | 2,686 | 1.87 | 2.05 | 0.0048 | 0.0111 ± 0.0010 | 0.0077 | 0.0248 | 97 | 29.5 |
+| 12 | tuned static | 2,686 | 2.45 | 2.63 | 0.0037 | 0.0091 ± 0.0011 | 0.0063 | 0.0203 | 98 | 29.9 |
+| 16 | cnn fp32 2t | 6,894 | 1.79 | 1.97 | 0.0040 | 0.0134 ± 0.0012 | 0.0079 | 0.0277 | 204 | 29.7 |
+| 17 | cnn fp32 4t | 6,894 | 1.87 | 2.06 | 0.0041 | 0.0135 ± 0.0010 | 0.0080 | 0.0280 | 208 | 29.8 |
+| 20 | cnn fp32 disable_all | 6,894 | 1.52 | 1.71 | 0.0042 | 0.0178 ± 0.0037 | 0.0083 | 0.0422 | 99 | 28.9 |
+| 21 | cnn fp32 basic | 6,894 | 1.62 | 1.81 | 0.0041 | 0.0173 ± 0.0012 | 0.0079 | 0.0327 | 100 | 29.2 |
+| 22 | cnn fp32 extended | 6,894 | 1.63 | 1.81 | 0.0041 | 0.0167 ± 0.0008 | 0.0080 | 0.0329 | 100 | 29.5 |
+| 26 | cnn fp32 parallel | 6,894 | 1.78 | 1.98 | 0.0039 | 0.0172 ± 0.0011 | 0.0077 | 0.0300 | 210 | 29.5 |
+| 28 | cnn fp32 b8 | 6,894 | 1.64 | 1.89 | 0.0085 | 0.0794 ± 0.0027 | 0.0092 | 0.1041 | 100 | 29.9 |

@@ -59,7 +59,19 @@ edgebench export fault/tuned
 edgebench benchmark configs/smoke.toml smoke
 ```
 
-`train tuned` saves both `fault/pruned` and `fault/tuned`. Export each checkpoint after training. Rebuilding a checkpoint requires re-export and re-quantization before comparison. Use `edgebench digits`, `edgebench export digits/resnet18` and `edgebench quantize digits/resnet18 static` to run the vision workload independently. The native matrix requires all variants.
+Prune, fine-tune or distill any registered convolutional or linear model. Each command saves a new model and refuses to overwrite an existing one.
+
+```bash
+edgebench prune digits/resnet18 pruned --ratio 0.5
+edgebench finetune digits/pruned pruned-ft --epochs 20 --lr 0.0003 --device auto
+edgebench finetune digits/resnet18 resnet18-ft --epochs 20 --lr 0.0003 --device auto
+edgebench distill digits/resnet18-ft student-kd --student examples.students:image_cnn --lr 0.003
+edgebench distill digits/resnet18-ft student --student examples.students:image_cnn --lr 0.003 --alpha 0
+```
+
+Compare a pruned model with an unpruned one that had the same fine-tuning, and a distilled student with its `--alpha 0` counterpart. Otherwise extra training can look like a compression benefit. Use `--keep LAYER` for layers whose width must not change. If export reports a small logit difference on a model with large logits, see `edgebench export --help` for `--atol`. Run `./compression.sh` after `reproduce.sh` to repeat the compression study.
+
+`train` runs the original FaultSense recipe. `train tuned` saves both `fault/pruned` and `fault/tuned`. Export each checkpoint after training. Rebuilding a checkpoint requires re-export and re-quantization before comparison. Use `edgebench digits`, `edgebench export digits/resnet18` and `edgebench quantize digits/resnet18 static` to run the vision workload independently. The native matrix requires all variants.
 
 ## Choose a deployment
 
@@ -102,7 +114,7 @@ The supported contract is one dynamic-batch float32 input and one float32 logit 
 2. Save an importable PyTorch module with `edgebench.build.save(task, name, model)` and export it. Alternatively, after registering the data, run `edgebench import-onnx TASK/NEW_MODEL model.onnx` for a self-contained FP32 graph. Imported graphs have no PyTorch reference. Their parameter count is an initializer-element estimate.
 3. Reference `TASK/MODEL/VARIANT` in TOML. The variants are `torch`, `fp32`, `static` and `dynamic`. Each group's grid expands as a Cartesian product. See [native](configs/native.toml) and [Linux](configs/linux.toml) examples. Keep environments and task definitions fixed within a study.
 
-The generic engine supports classification. Channel surgery and student training currently target the FaultSense CNN. GRU quantization only covers the compatible classifier. CoreML, accelerators for inference, QAT and generic pruning of arbitrary graphs are outside this release.
+The generic engine supports classification. Training, distillation and pruning work on any registered PyTorch classifier, except that recurrent networks cannot be pruned. Imported ONNX graphs can be quantized and benchmarked but not trained or pruned. A student factory receives the preprocessed input shape and logit count, as in [examples/students.py](examples/students.py). GRU quantization only covers the compatible classifier. CoreML, accelerators for inference and QAT are outside this release.
 
 ## Development
 

@@ -146,7 +146,7 @@ def brief(e):
     return (str(e).strip() or type(e).__name__).splitlines()[0]
 
 
-def validate(task, path, model=None):
+def validate(task, path, model=None, atol=1e-4):
     d = Data(task)
     so = ort.SessionOptions()
     so.intra_op_num_threads = 1
@@ -179,8 +179,12 @@ def validate(task, path, model=None):
                 raise ValueError("Invalid logits")
             if model is not None:
                 ref = model(torch.from_numpy(x)).numpy()
-                np.testing.assert_allclose(ref, z, atol=1e-4, rtol=1e-5)
                 errors.append(float(abs(ref - z).max()))
+                if not np.allclose(ref, z, atol=atol, rtol=1e-5):
+                    raise ValueError(
+                        f"PyTorch and ONNX logits differ by up to {errors[-1]:.2g}, above the tolerance {atol:g}. "
+                        f"The largest logit is {abs(ref).max():.3g}. Raise --atol only if this is float32 rounding"
+                    )
     write(
         path.with_suffix(".json"),
         dict(
@@ -193,12 +197,13 @@ def validate(task, path, model=None):
             if path.stem == "fp32"
             else read(path.with_name("fp32.json"))["parameters"],
             errors=errors,
+            atol=atol if errors else None,
             sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
         ),
     )
 
 
-def export(task, name, opset=17):
+def export(task, name, opset=17, atol=1e-4):
     path = ROOT / task / name
     model = load(path)
     x = torch.from_numpy(Data(task).prep(slice(0, 1)))
@@ -216,7 +221,7 @@ def export(task, name, opset=17):
         )
     except torch.onnx.OnnxExporterError as e:
         raise ValueError(f"Cannot export {task}/{name}: {brief(e)}") from e
-    validate(task, dst, model)
+    validate(task, dst, model, atol)
 
 
 def import_graph(task, name, source):

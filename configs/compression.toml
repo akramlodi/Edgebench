@@ -1,0 +1,8 @@
+# Pruned, fine-tuned and distilled models against controls with equal training.
+[[group]]
+models = ["fault/cnn/fp32","fault/cnn/static","fault/cnn-ft/fp32","fault/cnn-ft/static","fault/tuned/fp32","fault/tuned/static"]
+[group.grid]
+iterations = [20000]
+
+[[group]]
+models = ["digits/resnet18/fp32","digits/resnet18/static","digits/resnet18-ft/fp32","digits/resnet18-ft/static","digits/pruned/fp32","digits/pruned-ft/fp32","digits/pruned-ft/static","digits/student/fp32","digits/student/static","digits/student-kd/fp32","digits/student-kd/static"]

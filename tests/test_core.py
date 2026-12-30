@@ -110,6 +110,85 @@ def test_report_lists_failures():
     assert row.startswith("| 1 | a b fp32 1c 16MiB | 2 of 2 | OOM killed")
 
 
+class Residual(torch.nn.Module):
+    """A skip connection forces two convolutions to lose the same channels."""
+
+    def __init__(self):
+        super().__init__()
+        self.stem = torch.nn.Conv2d(3, 8, 3, padding=1)
+        self.norm = torch.nn.BatchNorm2d(8)
+        self.body = torch.nn.Conv2d(8, 8, 3, padding=1)
+        self.head = torch.nn.Linear(8, 5)
+
+    def forward(self, x):
+        x = self.norm(self.stem(x)).relu()
+        return self.head((x + self.body(x)).mean((2, 3)))
+
+
+def images():
+    """Two label heads that depend on the mean brightness of tiny images."""
+    rng = np.random.default_rng(0)
+    level = rng.integers(6, size=96)
+    x = rng.normal(size=(96, 1, 6, 6)) * 0.1 + level[:, None, None, None]
+    y = np.column_stack([level % 2, level // 2])
+    folds = dict(train=range(64), val=range(64, 80), test=range(80, 96))
+    # The mean broadcasts one stored channel to the three the models receive.
+    mean = np.full((3, 1, 1), 2.5)
+    register("img", x, y, {k: list(v) for k, v in folds.items()}, [2, 3], mean, 1.7)
+
+
+def test_generic_compression(tmp_path, monkeypatch):
+    from edgebench.build import load, save
+
+    monkeypatch.chdir(tmp_path)
+    images()
+    torch.manual_seed(0)
+    save("img", "net", Residual())
+
+    def cli(*args, code=0):
+        result = CliRunner().invoke(main, args)
+        assert result.exit_code == code, result.output
+        return result.output
+
+    cli("prune", "img/net", "small")
+    small = load(tmp_path / "work/img/small")
+    assert small.stem.out_channels == small.body.out_channels == 4
+    assert small.head.in_features == 4 and small.head.out_features == 5
+    cli("prune", "img/net", "kept", "--keep", "stem", "--keep", "body", code=1)
+    assert "already exists" in cli("prune", "img/net", "small", code=1)
+    assert "Unknown layers" in cli("prune", "img/net", "a", "--keep", "zzz", code=1)
+
+    cli("finetune", "img/small", "tuned", "--epochs", "3", "--batch", "16")
+    record = read(tmp_path / "work/img/tuned/train.json")
+    assert len(record["val_f1"]) == 3 and record["source"] == "small"
+    assert "logits differ" in cli("export", "img/tuned", "--atol", "-1", code=1)
+    cli("export", "img/tuned")
+    cli("quantize", "img/tuned", "static", "--count", "32")
+    ops = read(tmp_path / "work/img/tuned/fp32.json")
+    assert ops["parameters"] == record["parameters"]
+
+    student = ("--student", "examples.students:image_cnn", "--epochs", "2")
+    for name, alpha in [("kd", "0.5"), ("again", "0.5"), ("plain", "0")]:
+        cli("distill", "img/net", name, *student, "--alpha", alpha)
+    runs = {
+        n: load(tmp_path / f"work/img/{n}").state_dict()["0.weight"]
+        for n in ("kd", "again", "plain")
+    }
+    assert torch.equal(runs["kd"], runs["again"])
+    assert not torch.equal(runs["kd"], runs["plain"])
+
+
+def test_recurrent_pruning_is_refused(tmp_path, monkeypatch):
+    from edgebench.build import Pool, Sequence, save
+
+    monkeypatch.chdir(tmp_path)
+    register("seq", np.ones((3, 2, 4)), [0, 1, 0], dict(train=[0], val=[1], test=[2]), [2])  # fmt: skip
+    gru = Sequence(torch.nn.GRU(2, 4, batch_first=True))
+    save("seq", "gru", torch.nn.Sequential(gru, Pool(), torch.nn.Linear(8, 2)))
+    result = CliRunner().invoke(main, ["prune", "seq/gru", "small"])
+    assert result.exit_code == 1 and "Recurrent layers" in result.output
+
+
 class Unsupported(torch.nn.Module):
     def forward(self, x):
         return torch.linalg.svd(x, full_matrices=False)[0][:, :2]

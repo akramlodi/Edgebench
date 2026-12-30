@@ -52,12 +52,18 @@ def digits():
 @main.command()
 @click.argument("name")
 @click.option("--opset", default=17, show_default=True)
-def export(name, opset):
+@click.option(
+    "--atol",
+    default=1e-4,
+    show_default=True,
+    help="Allowed absolute logit difference from PyTorch. Recorded with the graph.",
+)
+def export(name, opset, atol):
     """Validate and export TASK/MODEL to ONNX."""
     from .build import export, seed
 
     seed()
-    export(*parts(name, 2), opset)
+    export(*parts(name, 2), opset, atol)
 
 
 @main.command()
@@ -80,10 +86,94 @@ def quantize(name, kind, count):
 @click.option("--seed", default=447)
 @click.option("--device", type=click.Choice(["auto", "cpu"]), default="cpu")
 def train(mode, width, epochs, temp, alpha, seed, device):
-    """Train a FaultSense student. Tuned saves both pruned and fine-tuned models."""
+    """Run the published FaultSense recipe. See distill, prune and finetune for other tasks."""
     from .optimize import train
 
     train(mode, width, epochs, temp, alpha, seed, device)
+
+
+def training(f):
+    """Options shared by the task-independent training commands."""
+    for option in reversed(
+        [
+            click.option("--epochs", default=35, show_default=True),
+            click.option("--lr", default=0.001, show_default=True),
+            click.option("--batch", default=64, show_default=True),
+            click.option("--seed", "random_seed", default=447, show_default=True),
+            click.option(
+                "--device",
+                "backend",
+                type=click.Choice(["auto", "cpu"]),
+                default="cpu",
+                show_default=True,
+            ),
+        ]
+    ):
+        f = option(f)
+    return f
+
+
+@main.command()
+@click.argument("name")
+@click.argument("new")
+@click.option("--ratio", default=0.5, show_default=True, help="Channels to remove.")
+@click.option("--keep", multiple=True, help="Layer name to leave alone. Repeatable.")
+def prune(name, new, ratio, keep):
+    """Remove channels from TASK/MODEL and save the result as TASK/NEW.
+
+    Supports convolutional and linear networks. The logit layer is always kept.
+    """
+    from .optimize import prune
+
+    task, model = parts(name, 2)
+    prune(task, model, *parts(new), ratio, keep)
+    r = read(ROOT / task / new / "prune.json")
+    click.echo(f"{task}/{new}: {r['before']:,} to {r['after']:,} parameters")
+
+
+def summarize(task, name):
+    r = read(ROOT / task / name / "train.json")
+    click.echo(
+        f"{task}/{name}: {r['parameters']:,} parameters, best validation F1 {max(r['val_f1']):.4f}"
+    )
+
+
+@main.command()
+@click.argument("name")
+@click.argument("new")
+@training
+def finetune(name, new, **settings):
+    """Train TASK/MODEL further on labels and save the best epoch as TASK/NEW."""
+    from .optimize import finetune
+
+    task, model = parts(name, 2)
+    finetune(task, model, *parts(new), **settings)
+    summarize(task, new)
+
+
+@main.command()
+@click.argument("teacher")
+@click.argument("new")
+@click.option(
+    "--student",
+    required=True,
+    help="Trusted MODULE:FUNCTION taking the input shape and logit count.",
+)
+@click.option("--temp", default=3.0, show_default=True)
+@click.option(
+    "--alpha",
+    default=0.5,
+    show_default=True,
+    help="Teacher weight. Use 0 for a matched student trained on labels alone.",
+)
+@training
+def distill(teacher, new, student, **settings):
+    """Train a new student from TASK/TEACHER and save it as TASK/NEW."""
+    from .optimize import distill
+
+    task, model = parts(teacher, 2)
+    distill(task, model, *parts(new), student, **settings)
+    summarize(task, new)
 
 
 @main.command()

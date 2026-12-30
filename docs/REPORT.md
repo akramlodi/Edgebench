@@ -2,9 +2,39 @@
 
 ## Results
 
-The [native study](native/README.md) covers 30 configurations with three fresh-process repetitions on an M4 MacBook Air. The [Linux study](linux/README.md) uses an ARM64 Colima VM with cgroup v2. Follow-up Linux runs cover [stress and thread scaling](linux-stress/README.md) and [small memory caps](linux-memory/README.md). The tables show validation quality and conservative tail latency across repetitions. The [methodology](METHODS.md) defines the measurements and limitations.
+The [native study](native/README.md) covers 30 configurations with three fresh-process repetitions on an M4 MacBook Air. The [Linux study](linux/README.md) uses an ARM64 Colima VM with cgroup v2. Follow-up Linux runs cover [stress and thread scaling](linux-stress/README.md) and [small memory caps](linux-memory/README.md). The [compression study](compression/README.md) adds controls with equal training and extends pruning and distillation to ResNet-18. The tables show validation quality and conservative tail latency across repetitions. The [methodology](METHODS.md) defines the measurements and limitations.
 
-### Native deployment decisions
+### Recommended models
+
+| Task | Model | Held-out macro F1 | Held-out accuracy | Size MiB | Worst native P95 ms |
+|:---|:---|---:|---:|---:|---:|
+| FaultSense | Fine-tuned CNN, FP32, not pruned | 0.976 | 97.5% | 0.0269 | 0.0173 |
+| Digits | Small student, static INT8, trained on labels | 0.978 | 97.8% | 0.0319 | 0.0575 |
+
+These come from the [compression study](#compression-study-with-equal-training-controls) and replace the earlier choices below, which were made from a smaller set of candidates.
+
+### Compression study with equal-training controls
+
+The first study compared a pruned CNN that had 35 extra epochs of training with an original that had none. That comparison could not separate pruning from extra training. This study gives both sides the same training.
+
+| Comparison | Control F1 | Treated F1 | Paired difference (95% interval) | Seeds |
+|:---|---:|---:|---:|---:|
+| Prune half the CNN channels | 0.974 | 0.947 | -0.028 ± 0.004 | 10 |
+| Prune half the ResNet-18 channels | 0.996 | 0.983 | -0.013 ± 0.004 | 5 |
+| Distill a 24,346-parameter digits student | 0.969 | 0.962 | -0.007 ± 0.007 | 10 |
+
+Values are the best validation macro F1 per seed, listed in the [seed record](evidence/compression-seeds.json).
+
+- **Pruning costs accuracy.** The earlier gain of the pruned CNN over the original came from fine-tuning. The unpruned CNN with the same fine-tuning was better on every seed.
+- **Pruning still buys size and speed.** Pruned ResNet-18 has a quarter of the parameters. Its FP32 mean P50 fell from 3.96 to 1.21 ms, and static quantization took it to 0.28 ms in 2.76 MiB with 0.971 validation F1. Before fine-tuning it was at chance level.
+- **Distillation did not help on either task.** The digits teacher was the fine-tuned ResNet-18. The effect is small and other temperatures and weightings were not tried.
+- **Architecture mattered most.** The digits student reached 0.956 validation F1 at 0.050 ms P50 after static quantization, about 15 times faster than static ResNet-18. A small network suits this simple task, and the result may not carry over to harder ones.
+
+The original budgets were applied to these candidates. FaultSense maximized F1 and [chose the fine-tuned CNN](evidence/compression-fault-2.selection.json), which [scored 0.9761 macro F1](evidence/compression-fault-2.selection.test.json) on held-out data against 0.9169 for the pruned CNN. Digits minimized P95 and [chose the static student](evidence/compression-digits-14.selection.json), which [scored 0.9775](evidence/compression-digits-14.selection.test.json) against 0.9554 for static ResNet-18. Selection used validation data only, but this is the second model per task confirmed on each test split. Fine-tuned ResNet-18 had the highest digits validation F1 at 0.993 and is the choice when quality matters more than latency.
+
+These models were not run on Linux. The fine-tuned CNN has the same architecture as the original CNN, so the original's Linux latency is a reasonable guide.
+
+### First native deployment decisions
 
 The FaultSense budget required P95 ≤ 0.1 ms, RSS ≤ 100 MiB, size ≤ 0.03 MiB, macro F1 ≥ 0.90 and misses ≤ 1%. The highest validation F1 among feasible stable configurations was the fine-tuned pruned CNN. Its validation F1 was 0.9496 and worst P95 was 0.01225 ms. On the held-out 279 cycles it achieved 0.9169 macro F1, 0.9167 mean component accuracy, 0.01221 ms P95 and 58.5 MiB peak RSS. See the [frozen decision](evidence/fault-11.selection.json) and [confirmation](evidence/fault-11.selection.test.json).
 
@@ -16,7 +46,7 @@ For digits, the budget allowed P95 ≤ 3 ms, RSS ≤ 160 MiB, size ≤ 16 MiB an
 - GRU dynamic quantization reduced size from 0.02424 to 0.02337 MiB. The recurrent kernel remained floating point, with DynamicQuantizeMatMul in the classifier. Latency was inconclusive. Per-repetition P50 was 0.086, 0.086 and 0.074 ms for FP32 against 0.073, 0.056 and 0.079 ms for dynamic, and an earlier run on a busier machine ordered the two the other way. ONNX Runtime GRU timing stayed unstable between processes when every other configuration was steady. The cause was not identified.
 - Static ResNet-18 reduced artifact size from 42.65 to 10.78 MiB and worst P95 from 4.184 to 0.794 ms. Validation accuracy rose from 94.44% to 95.93% on this split. The profile includes quantized convolutions and adds plus remaining floating-point operations. The measured accuracy change is specific to this probe and split.
 - The independently trained 16-channel student achieved 0.8873 validation F1. Distillation achieved 0.8526 with the same capacity and training seed. Repeating both across [ten seeds](evidence/fault/distillation-seeds.json) gave a mean of 0.8528 for distillation against 0.8753 from scratch. The paired difference was -0.023 with a 95% interval of ±0.018, and distillation scored lower on eight seeds. At this temperature, weighting and epoch budget, distillation hurt validation F1. Other settings were not tried.
-- Channel pruning reduced the CNN from 6,894 to 2,686 parameters. Validation F1 fell to 0.5634 before fine-tuning and recovered to 0.9496 afterward. Natively, static quantization of the tuned model reduced size from 0.01109 to 0.00867 MiB and F1 to 0.9350. Its mean P50 was 0.0090 ms against 0.0115 ms for FP32 and it was faster in every repetition. On Linux it was slightly slower, as described below. Fine-tuning materially affected the quality comparison.
+- Channel pruning reduced the CNN from 6,894 to 2,686 parameters. The accuracy gain described here comes from fine-tuning, as the compression study shows. Validation F1 fell to 0.5634 before fine-tuning and recovered to 0.9496 afterward. Natively, static quantization of the tuned model reduced size from 0.01109 to 0.00867 MiB and F1 to 0.9350. Its mean P50 was 0.0090 ms against 0.0115 ms for FP32 and it was faster in every repetition. On Linux it was slightly slower, as described below.
 
 ### Runtime interpretation
 
@@ -40,7 +70,7 @@ For the tuned CNN, quantization cost 0.015 F1. It was about 22% faster on macOS 
 
 ## Scope
 
-These measurements cover one development machine. Published models use one training seed. Only the student comparison was repeated across seeds. FaultSense uses one test rig and pre-aligned cycles. Digits uses a frozen ImageNet backbone with a new linear classifier on 64×64 images. It measures digit classification quality, not ImageNet quality. No power, thermal or real-time guarantees were measured. Consult the Linux results for quota and pressure behavior.
+These measurements cover one development machine. Published models use one training seed. The distillation and pruning comparisons were repeated across seeds. FaultSense uses one test rig and pre-aligned cycles. The first digits model uses a frozen ImageNet backbone with a new linear classifier on 64×64 images, and the compression study also fine-tunes the backbone. It measures digit classification quality, not ImageNet quality. No power, thermal or real-time guarantees were measured. Consult the Linux results for quota and pressure behavior.
 
 - Native results come from a repeat run on AC power with the machine left alone and no macOS thermal warnings. Ordinary background services and the editor were still open. The repeat replaced an earlier run that overlapped with development work, whose repetitions typically differed by 29%.
 - Most native FaultSense repetitions timed well under one second of inference. They do not represent sustained load or thermal behavior.
@@ -78,7 +108,7 @@ Static quantization halved the smallest working cap for ResNet-18 and made no di
 
 ### Linux deployment decisions
 
-The native budgets were applied to the one CPU, 256 MiB results. They selected the same two models. Validation chose the [tuned FP32 CNN](evidence/linux-fault-0.selection.json) and [static ResNet-18](evidence/linux-digits-11.selection.json). On held-out data the [CNN](evidence/linux-fault-0.selection.test.json) had 0.0099 ms P95, 0.004% misses and 0.9169 macro F1. [ResNet-18](evidence/linux-digits-11.selection.test.json) had 0.884 ms P95, no misses and 95.56% accuracy. The same artifacts were already confirmed on this test split in the native study, so these runs confirm Linux latency and identical quality. They are not new evidence of generalization.
+The native budgets were applied to the one CPU, 256 MiB results, before the compression study added stronger candidates. They selected the same two models. Validation chose the [tuned FP32 CNN](evidence/linux-fault-0.selection.json) and [static ResNet-18](evidence/linux-digits-11.selection.json). On held-out data the [CNN](evidence/linux-fault-0.selection.test.json) had 0.0099 ms P95, 0.004% misses and 0.9169 macro F1. [ResNet-18](evidence/linux-digits-11.selection.test.json) had 0.884 ms P95, no misses and 95.56% accuracy. The same artifacts were already confirmed on this test split in the native study, so these runs confirm Linux latency and identical quality. They are not new evidence of generalization.
 
 ## Evidence
 

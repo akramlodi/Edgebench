@@ -5,7 +5,15 @@ requires-python = ">=3.12,<3.13"
 dependencies = ["click>=8.1","numpy>=2,<2.4","onnxruntime==1.32.0","psutil>=6"]
 
 [project.optional-dependencies]
-build = ["torch==2.10.0","torchvision==0.25.0","onnx==1.24.0","scikit-learn>=1.6,<1.9","joblib","matplotlib>=3.10"]
+build = [
+    "torch==2.10.0",
+    "torchvision==0.25.0",
+    "onnx==1.24.0",
+    "scikit-learn>=1.6,<1.9",
+    "joblib",
+    "matplotlib>=3.10",
+    "torch-pruning==1.6.1",
+]
 
 [dependency-groups]
 dev = ["pytest","ruff"]

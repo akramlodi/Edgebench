@@ -191,4 +191,5 @@ def results(folder):
         if "cgroup" in first:
             row["cgroup_peak_mib"] = max(r["cgroup"]["peak"] for r in rows) / (2**20)
         row["p95_runs"] = [r["p95"] for r in rows]
+        row["p50_runs"] = [r["p50"] for r in rows]
         yield row

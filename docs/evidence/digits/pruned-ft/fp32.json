@@ -1,0 +1,36 @@
+{
+  "inputs": [
+    "x",
+    "tensor(float)",
+    [
+      "batch",
+      3,
+      64,
+      64
+    ]
+  ],
+  "output": [
+    "logits",
+    "tensor(float)",
+    [
+      "batch",
+      10
+    ]
+  ],
+  "ops": {
+    "Conv": 20,
+    "Relu": 17,
+    "MaxPool": 1,
+    "Add": 8,
+    "GlobalAveragePool": 1,
+    "Flatten": 1,
+    "Gemm": 1
+  },
+  "parameters": 2801450,
+  "errors": [
+    1.7851591110229492e-05,
+    0.0001220703125
+  ],
+  "atol": 0.001,
+  "sha256": "34ecd08fd05582fd8c8e6811e4808c8f518e627a5b86377de1cd60bc1cd8dce3"
+}
