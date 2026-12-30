@@ -1,0 +1,6 @@
+[settings]
+warmup = 5
+iterations = 100
+
+[[group]]
+models = ["tiny/linear/torch","tiny/linear/fp32","tiny/linear/dynamic"]

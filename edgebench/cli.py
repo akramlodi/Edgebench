@@ -8,6 +8,7 @@ import click
 
 from .experiment import DEFAULT, execute, expand, results, suite
 from .pack import ROOT, read, write
+from .registry import parts, resolve
 from .select import candidates, choose
 
 
@@ -56,7 +57,7 @@ def export(name, opset):
     from .build import export, seed
 
     seed()
-    export(*name.split("/"), opset)
+    export(*parts(name, 2), opset)
 
 
 @main.command()
@@ -67,7 +68,7 @@ def quantize(name, kind, count):
     """Apply train-calibrated QDQ or dynamic MatMul to TASK/MODEL."""
     from .optimize import quantize
 
-    quantize(*name.split("/"), kind, count)
+    quantize(*parts(name, 2), kind, count)
 
 
 @main.command()
@@ -98,6 +99,7 @@ def inspect(name):
 @click.option("--reps", default=3, show_default=True)
 def benchmark(config, run, reps):
     """Run native or Docker trials from CONFIG into work/RUN."""
+    parts(run)
     suite(expand(config), ROOT / run, reps)
     rows = list(results(ROOT / run))
     count = len(read(ROOT / run / "plan.json")["trials"])
@@ -112,7 +114,7 @@ def benchmark(config, run, reps):
 @click.option("--graph", default="enable_all")
 def profile(name, graph):
     """Collect an ORT trace for TASK/MODEL/VARIANT outside timing runs."""
-    task, model, variant = name.split("/")
+    task, model, variant = parts(name, 3)
     if variant == "torch":
         raise click.BadParameter("Select an ONNX variant")
     out = ROOT / name
@@ -203,3 +205,20 @@ def report(run, dest):
     from .report import generate
 
     generate(ROOT / run, dest)
+
+
+@main.command()
+@click.argument("factory")
+def register(factory):
+    """Execute a trusted MODULE:FUNCTION that builds workload packs."""
+    resolve(factory)()
+
+
+@main.command("import-onnx")
+@click.argument("name")
+@click.argument("source", type=click.Path(exists=True, path_type=Path))
+def import_onnx(name, source):
+    """Validate a self-contained FP32 graph for an existing TASK/MODEL."""
+    from .build import import_graph
+
+    import_graph(*parts(name, 2), source)

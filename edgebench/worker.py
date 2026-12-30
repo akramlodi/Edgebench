@@ -129,6 +129,9 @@ def measure(c, out):
         [evaluate(slice(i, i + b)) for i in range(0, len(data.x), b)]
     )
     np.savez_compressed(out.with_suffix(".npz"), ms=samples)
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    if variant != "torch" and read(path.with_suffix(".json"))["sha256"] != digest:
+        raise ValueError("Graph differs from validated artifact")
     result = dict(
         config=c,
         env=dict(
@@ -144,7 +147,7 @@ def measure(c, out):
         ),
         size=path.stat().st_size / MIB,
         parameters=read(path.with_name("fp32.json"))["parameters"],
-        sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+        sha256=digest,
         rss=peak / MIB,
         overhead=(peak - base) / MIB,
         baseline=base / MIB,

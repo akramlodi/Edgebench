@@ -5,6 +5,8 @@ from pathlib import Path
 
 import numpy as np
 
+from .registry import parts, resolve
+
 ROOT = Path("work")
 
 
@@ -18,8 +20,13 @@ def read(path):
 
 
 def register(task, x, y, folds, widths, mean=0, scale=1, **metadata):
+    parts(task)
     base = ROOT / task
     x = np.asarray(x, dtype="f")
+    if not np.issubdtype(np.asarray(y).dtype, np.integer):
+        raise ValueError("Use integer labels")
+    if not np.isfinite(mean).all() or not np.isfinite(scale).all():
+        raise ValueError("Nonfinite normalization")
     y = np.asarray(y, dtype=int).reshape(len(x), -1)
     if sorted(np.concatenate(list(folds.values())).tolist()) != list(
         range(len(x))
@@ -56,6 +63,10 @@ class Data:
     def __init__(self, task, split="val"):
         path = ROOT / task
         self.meta = read(path / "task.json")
+        self.transform = (
+            resolve(self.meta["transform"]) if "transform" in self.meta else None
+        )
+        self.metrics = resolve(self.meta["metrics"]) if "metrics" in self.meta else None
         self.widths = self.meta["widths"]
         self.mean, self.scale = [
             np.asarray(self.meta[k], dtype="f") for k in ("mean", "scale")
@@ -65,6 +76,8 @@ class Data:
         ]
 
     def prep(self, idx):
+        if self.transform:
+            return np.ascontiguousarray(self.transform(self.x[idx]), dtype="f")
         return np.ascontiguousarray((self.x[idx] - self.mean) / self.scale)
 
     def predict(self, z):
@@ -79,7 +92,9 @@ class Data:
             heads.append(
                 float((2 * cm.diagonal() / np.maximum(1, cm.sum(0) + cm.sum(1))).mean())
             )
+        extra = self.metrics(self.y, p) if self.metrics else {}
         return dict(
+            extra,
             accuracy=float((p == self.y).mean()),
             f1=float(np.mean(heads)),
             head_f1=heads,

@@ -2,6 +2,7 @@ import hashlib
 import os
 import sys
 from collections import Counter
+from pathlib import Path
 
 import numpy as np
 import onnx
@@ -148,6 +149,12 @@ def validate(task, path, model=None):
     s = ort.InferenceSession(str(path), so, providers=["CPUExecutionProvider"])
     (inp,) = s.get_inputs()
     (out,) = s.get_outputs()
+    if (
+        inp.type != "tensor(float)"
+        or out.type != "tensor(float)"
+        or isinstance(inp.shape[0], int)
+    ):
+        raise ValueError("Expected dynamic batch and float32 input/output")
     errors = []
     with torch.no_grad():
         for n in (1, min(32, len(d.x))):
@@ -167,6 +174,8 @@ def validate(task, path, model=None):
             ops=Counter(n.op_type for n in g.graph.node),
             parameters=sum(p.numel() for p in model.parameters())
             if model is not None
+            else sum(int(np.prod(t.dims)) for t in g.graph.initializer)
+            if path.stem == "fp32"
             else read(path.with_name("fp32.json"))["parameters"],
             errors=errors,
             sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
@@ -190,3 +199,23 @@ def export(task, name, opset=17):
         dynamic_axes={k: {0: "batch"} for k in ["x", "logits"]},
     )
     validate(task, dst, model)
+
+
+def import_graph(task, name, source):
+    """Only single-file models are supported so size accounting stays meaningful."""
+    import shutil
+    from tempfile import TemporaryDirectory
+
+    graph = onnx.load(source, load_external_data=False)
+    if any(
+        t.data_location == onnx.TensorProto.EXTERNAL for t in graph.graph.initializer
+    ):
+        raise ValueError("External weights are unsupported")
+    dest = ROOT / task / name
+    if dest.exists():
+        raise ValueError("Choose a new model name")
+    with TemporaryDirectory() as temp:
+        path = Path(temp) / "fp32.onnx"
+        shutil.copyfile(source, path)
+        validate(task, path)
+        shutil.copytree(temp, dest)

@@ -135,10 +135,12 @@ def quantize(task, name, kind, count=128):
         idx = np.random.default_rng(447).permutation(len(d.x))[:count]
         batches = iter(np.array_split(idx, int(np.ceil(len(idx) / 8))))
 
+        key = read(src.with_suffix(".json"))["inputs"][0]
+
         class Reader(CalibrationDataReader):
             def get_next(self):
                 i = next(batches, None)
-                return None if i is None else {"x": d.prep(i)}
+                return None if i is None else {key: d.prep(i)}
 
         pre = path / "pre.onnx"
         quant_pre_process(str(src), str(pre), skip_optimization=True)
