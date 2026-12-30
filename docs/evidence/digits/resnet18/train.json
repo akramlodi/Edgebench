@@ -1,0 +1,5 @@
+{
+  "device": "mps",
+  "epochs": 150,
+  "seed": 447
+}

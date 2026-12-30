@@ -1,0 +1,27 @@
+{
+  "inputs": [
+    "x",
+    "tensor(float)",
+    [
+      "batch",
+      4
+    ]
+  ],
+  "output": [
+    "logits",
+    "tensor(float)",
+    [
+      "batch",
+      2
+    ]
+  ],
+  "ops": {
+    "MatMul": 1
+  },
+  "parameters": 8,
+  "errors": [
+    0.0,
+    0.0
+  ],
+  "sha256": "9ef80fa870c3bc122f3147a8408a0701a3983cc6e9375adc98f1d2ca54547a80"
+}

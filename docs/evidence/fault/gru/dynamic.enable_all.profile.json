@@ -1,0 +1,16 @@
+{
+  "trace": "work/trace_2026-12-30_19-13-50_879.json",
+  "kernel_us": {
+    "CPUExecutionProvider/Shape": 37,
+    "CPUExecutionProvider/Gather": 50,
+    "CPUExecutionProvider/Unsqueeze": 25,
+    "CPUExecutionProvider/Concat": 51,
+    "CPUExecutionProvider/ConstantOfShape": 12,
+    "CPUExecutionProvider/Transpose": 17,
+    "CPUExecutionProvider/GRU": 1134,
+    "CPUExecutionProvider/Squeeze": 25,
+    "CPUExecutionProvider/ReduceMax": 53,
+    "CPUExecutionProvider/ReduceMean": 172,
+    "CPUExecutionProvider/DynamicQuantizeMatMul": 185
+  }
+}

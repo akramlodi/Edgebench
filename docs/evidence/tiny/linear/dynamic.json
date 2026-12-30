@@ -1,0 +1,27 @@
+{
+  "inputs": [
+    "x",
+    "tensor(float)",
+    [
+      "batch",
+      4
+    ]
+  ],
+  "output": [
+    "logits",
+    "tensor(float)",
+    [
+      "batch",
+      2
+    ]
+  ],
+  "ops": {
+    "DynamicQuantizeLinear": 1,
+    "Mul": 2,
+    "MatMulInteger": 1,
+    "Cast": 1
+  },
+  "parameters": 8,
+  "errors": [],
+  "sha256": "165159d33c6e59806bb9f330f31816a0ae22d370243fb917847e7be138459e68"
+}

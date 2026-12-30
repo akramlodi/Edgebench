@@ -1,0 +1,16 @@
+{
+  "trace": "work/trace_2026-12-30_19-13-51_401.json",
+  "kernel_us": {
+    "CPUExecutionProvider/QuantizeLinear": 830,
+    "CPUExecutionProvider/Transpose": 96,
+    "CPUExecutionProvider/QLinearConv": 13683,
+    "CPUExecutionProvider/DequantizeLinear": 451,
+    "CPUExecutionProvider/NhwcMaxPool": 74,
+    "CPUExecutionProvider/QLinearAdd": 710,
+    "CPUExecutionProvider/Add": 45,
+    "CPUExecutionProvider/Relu": 22,
+    "CPUExecutionProvider/GlobalAveragePool": 35,
+    "CPUExecutionProvider/Flatten": 15,
+    "CPUExecutionProvider/QGemm": 60
+  }
+}

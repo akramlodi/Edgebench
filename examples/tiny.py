@@ -1,9 +1,7 @@
 """Offline smoke fixture with two labels and a known decision boundary."""
 
 import numpy as np
-import torch
 
-from edgebench.build import save
 from edgebench.pack import register
 
 
@@ -12,6 +10,10 @@ def extra_metrics(y, p):
 
 
 def create():
+    import torch
+
+    from edgebench.build import save
+
     x = np.random.default_rng(447).normal(size=(256, 4)).astype("f")
     y = (x[:, 0] > 0).astype(int)
     register(

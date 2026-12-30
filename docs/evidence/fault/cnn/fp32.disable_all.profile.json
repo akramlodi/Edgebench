@@ -1,0 +1,11 @@
+{
+  "trace": "work/trace_2026-12-30_19-13-51_654.json",
+  "kernel_us": {
+    "CPUExecutionProvider/Conv": 290,
+    "CPUExecutionProvider/Relu": 33,
+    "CPUExecutionProvider/ReduceMax": 23,
+    "CPUExecutionProvider/ReduceMean": 15,
+    "CPUExecutionProvider/Concat": 26,
+    "CPUExecutionProvider/Gemm": 32
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "inputs": [
+    "x",
+    "tensor(float)",
+    [
+      "batch",
+      17,
+      60
+    ]
+  ],
+  "output": [
+    "logits",
+    "tensor(float)",
+    [
+      "batch",
+      14
+    ]
+  ],
+  "ops": {
+    "Constant": 5,
+    "Transpose": 3,
+    "Shape": 1,
+    "Gather": 1,
+    "Unsqueeze": 1,
+    "Concat": 2,
+    "ConstantOfShape": 1,
+    "GRU": 1,
+    "Squeeze": 1,
+    "ReduceMean": 1,
+    "ReduceMax": 1,
+    "DynamicQuantizeLinear": 1,
+    "Mul": 2,
+    "MatMulInteger": 1,
+    "Cast": 1,
+    "Add": 1
+  },
+  "parameters": 5806,
+  "errors": [],
+  "sha256": "db686e9fd5fdc510761408a6cbd272f44937f293fc56acdb55326dcb9d905558"
+}

@@ -1,0 +1,39 @@
+{
+  "inputs": [
+    "x",
+    "tensor(float)",
+    [
+      "batch",
+      17,
+      60
+    ]
+  ],
+  "output": [
+    "logits",
+    "tensor(float)",
+    [
+      "batch",
+      14
+    ]
+  ],
+  "ops": {
+    "Transpose": 3,
+    "Shape": 1,
+    "Constant": 5,
+    "Gather": 1,
+    "Unsqueeze": 1,
+    "Concat": 2,
+    "ConstantOfShape": 1,
+    "GRU": 1,
+    "Squeeze": 1,
+    "ReduceMean": 1,
+    "ReduceMax": 1,
+    "Gemm": 1
+  },
+  "parameters": 5806,
+  "errors": [
+    2.384185791015625e-06,
+    2.384185791015625e-06
+  ],
+  "sha256": "ac72513b8679220046010920621f0440b6cfc7e72f513b9988b80df5818207cd"
+}

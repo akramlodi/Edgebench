@@ -1,0 +1,10 @@
+{
+  "trace": "work/trace_2026-12-30_19-13-50_439.json",
+  "kernel_us": {
+    "CPUExecutionProvider/FusedConv": 298,
+    "CPUExecutionProvider/ReduceMax": 26,
+    "CPUExecutionProvider/ReduceMean": 18,
+    "CPUExecutionProvider/Concat": 25,
+    "CPUExecutionProvider/Gemm": 34
+  }
+}

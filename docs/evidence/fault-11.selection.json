@@ -1,0 +1,84 @@
+{
+  "winner": {
+    "id": 11,
+    "config": {
+      "batch": 1,
+      "threads": 1,
+      "inter": 1,
+      "mode": "sequential",
+      "graph": "enable_all",
+      "warmup": 50,
+      "iterations": 2000,
+      "seed": 447,
+      "deadline": 1.0,
+      "split": "val",
+      "task": "fault",
+      "model": "tuned",
+      "variant": "fp32"
+    },
+    "env": {
+      "os": "macOS-27.3-arm64-arm-64bit",
+      "arch": "arm64",
+      "cpu": "arm",
+      "cores": 10,
+      "ram": 17179869184,
+      "python": "3.12.14",
+      "numpy": "2.3.5",
+      "runtime": "1.32.0",
+      "time": 1798637910.5981922
+    },
+    "size": 0.011092185974121094,
+    "parameters": 2686,
+    "sha256": "643597b69650263eaf54620947bd9d3f4e502937ce7a20633ce7e094a9012177",
+    "rss": 59.34375,
+    "overhead": 29.6875,
+    "baseline": 29.630208333333332,
+    "load": 11.820430666666667,
+    "cold": 12.480486333333333,
+    "p50": 0.012402333333333333,
+    "p95": 0.013916,
+    "p99": 0.0271275,
+    "mean": 0.012463128166666665,
+    "std": 0.0020176713958234265,
+    "pre": 0.004474812166666667,
+    "post": 0.008813252499999999,
+    "pipeline95": 0.030252049999999996,
+    "throughput": 38172.33576429117,
+    "cpu": 99.94599616731676,
+    "misses": 0.0,
+    "stable": true,
+    "predictions": "ecc880bffee449f838093fb90efe699f7b4d2d40cfc84b2e00b7c2f6218d1e17",
+    "accuracy": 0.9496644295302014,
+    "f1": 0.9496246335248579,
+    "head_f1": [
+      1.0,
+      0.9740187949143173,
+      0.9968755282747203,
+      0.827604210910394
+    ],
+    "p95_runs": [
+      0.01204105,
+      0.013916,
+      0.013125
+    ]
+  },
+  "limits": {
+    "p95": 0.1,
+    "rss": 100.0,
+    "size": 0.03,
+    "f1": 0.9,
+    "misses": 0.01
+  },
+  "objective": "f1",
+  "eligible": 10,
+  "pareto": [
+    2,
+    11,
+    12,
+    16,
+    20,
+    21,
+    22
+  ],
+  "reason": "Best f1 among 10 stable feasible configurations, ties favor F1 then P95, RSS and size"
+}

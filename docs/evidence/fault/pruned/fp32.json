@@ -1,0 +1,33 @@
+{
+  "inputs": [
+    "x",
+    "tensor(float)",
+    [
+      "batch",
+      17,
+      60
+    ]
+  ],
+  "output": [
+    "logits",
+    "tensor(float)",
+    [
+      "batch",
+      14
+    ]
+  ],
+  "ops": {
+    "Conv": 2,
+    "Relu": 2,
+    "ReduceMean": 1,
+    "ReduceMax": 1,
+    "Concat": 1,
+    "Gemm": 1
+  },
+  "parameters": 2686,
+  "errors": [
+    3.0994415283203125e-06,
+    9.298324584960938e-06
+  ],
+  "sha256": "e3798a33636d2598706170ddd3658c29b643f37777fe7139efc22065f1e4e806"
+}
