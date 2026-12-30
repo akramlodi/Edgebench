@@ -8,6 +8,7 @@ import numpy as np
 import onnx
 import onnxruntime as ort
 import torch
+from google.protobuf.message import DecodeError
 from torch import nn
 
 from .pack import ROOT, Data, read, register, write
@@ -140,13 +141,22 @@ def load(path):
     return torch.load(path / "torch.pt", map_location="cpu", weights_only=False).eval()
 
 
+def brief(e):
+    """First line only. Exporter and runtime errors can append whole graphs."""
+    return (str(e).strip() or type(e).__name__).splitlines()[0]
+
+
 def validate(task, path, model=None):
     d = Data(task)
-    g = onnx.load(path)
-    onnx.checker.check_model(g, full_check=True)
     so = ort.SessionOptions()
     so.intra_op_num_threads = 1
-    s = ort.InferenceSession(str(path), so, providers=["CPUExecutionProvider"])
+    # ONNX and ORT raise direct Exception subclasses, so narrower types miss them.
+    try:
+        g = onnx.load(path)
+        onnx.checker.check_model(g, full_check=True)
+        s = ort.InferenceSession(str(path), so, providers=["CPUExecutionProvider"])
+    except Exception as e:
+        raise ValueError(f"Invalid or unsupported ONNX graph: {brief(e)}") from e
     (inp,) = s.get_inputs()
     (out,) = s.get_outputs()
     if (
@@ -159,7 +169,12 @@ def validate(task, path, model=None):
     with torch.no_grad():
         for n in (1, min(32, len(d.x))):
             x = d.prep(slice(0, n))
-            z = s.run(None, {inp.name: x})[0]
+            try:
+                z = s.run(None, {inp.name: x})[0]
+            except Exception as e:
+                raise ValueError(
+                    f"Graph cannot run {task} inputs shaped {x.shape}: {brief(e)}"
+                ) from e
             if z.shape != (n, sum(d.widths)) or not np.isfinite(z).all():
                 raise ValueError("Invalid logits")
             if model is not None:
@@ -188,16 +203,19 @@ def export(task, name, opset=17):
     model = load(path)
     x = torch.from_numpy(Data(task).prep(slice(0, 1)))
     dst = path / "fp32.onnx"
-    torch.onnx.export(
-        model,
-        x,
-        str(dst),
-        opset_version=opset,
-        dynamo=False,
-        input_names=["x"],
-        output_names=["logits"],
-        dynamic_axes={k: {0: "batch"} for k in ["x", "logits"]},
-    )
+    try:
+        torch.onnx.export(
+            model,
+            x,
+            str(dst),
+            opset_version=opset,
+            dynamo=False,
+            input_names=["x"],
+            output_names=["logits"],
+            dynamic_axes={k: {0: "batch"} for k in ["x", "logits"]},
+        )
+    except torch.onnx.OnnxExporterError as e:
+        raise ValueError(f"Cannot export {task}/{name}: {brief(e)}") from e
     validate(task, dst, model)
 
 
@@ -206,7 +224,10 @@ def import_graph(task, name, source):
     import shutil
     from tempfile import TemporaryDirectory
 
-    graph = onnx.load(source, load_external_data=False)
+    try:
+        graph = onnx.load(source, load_external_data=False)
+    except DecodeError as e:
+        raise ValueError(f"{source} is not a readable ONNX file") from e
     if any(
         t.data_location == onnx.TensorProto.EXTERNAL for t in graph.graph.initializer
     ):

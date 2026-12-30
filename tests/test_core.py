@@ -1,5 +1,6 @@
 import numpy as np
 import pytest
+import torch
 from click.testing import CliRunner
 
 from edgebench.cli import main
@@ -92,6 +93,37 @@ def test_export_quantize_and_select(tmp_path, monkeypatch):
     decision = next(folder.glob("*.selection.json"))
     assert runner.invoke(main, ["confirm", str(decision)]).exit_code == 0
     assert runner.invoke(main, ["confirm", str(decision)]).exit_code == 1
+
+
+class Unsupported(torch.nn.Module):
+    def forward(self, x):
+        return torch.linalg.svd(x, full_matrices=False)[0][:, :2]
+
+
+def test_graph_errors_are_brief(tmp_path, monkeypatch):
+    from edgebench.build import export, save
+    from examples.tiny import create
+
+    monkeypatch.chdir(tmp_path)
+    create()
+    save("tiny", "svd", Unsupported())
+    export("tiny", "linear")
+    register(
+        "wide", np.ones((3, 5)), [0, 1, 0], dict(train=[0], val=[1], test=[2]), [2]
+    )
+    (tmp_path / "bad.onnx").write_text("garbage")
+    (tmp_path / "empty.onnx").write_bytes(b"")
+    for args, expected in [
+        (["export", "tiny/svd"], "linalg_svd"),
+        (["import-onnx", "tiny/bad", "bad.onnx"], "not a readable ONNX file"),
+        (["import-onnx", "tiny/empty", "empty.onnx"], "Invalid or unsupported"),
+        (["import-onnx", "wide/x", "work/tiny/linear/fp32.onnx"], "cannot run"),
+    ]:
+        result = CliRunner().invoke(main, args)
+        assert result.exit_code == 1 and isinstance(result.exception, SystemExit)
+        errors = result.output[result.output.index("Error:") :].strip()
+        assert expected in errors and len(errors.splitlines()) == 1
+    assert not (tmp_path / "work/tiny/bad").exists()
 
 
 def test_pruning():
