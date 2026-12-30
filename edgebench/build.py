@@ -1,112 +1,192 @@
-import sys,os,hashlib
-from pathlib import Path
+import hashlib
+import os
+import sys
 from collections import Counter
+
 import numpy as np
-import torch
-from torch import nn
 import onnx
 import onnxruntime as ort
-from .pack import ROOT,Data,register,write,read
+import torch
+from torch import nn
+
+from .pack import ROOT, Data, read, register, write
+
 
 def seed(s=447):
     torch.manual_seed(s)
     np.random.seed(s)
     torch.set_num_threads(2)
 
+
 def device():
     return "mps" if torch.backends.mps.is_available() else "cpu"
 
-def save(task,name,model):
-    path=ROOT/task/name
-    path.mkdir(parents=True,exist_ok=True)
-    torch.save(model.cpu().eval(),path/"torch.pt")
+
+def save(task, name, model):
+    path = ROOT / task / name
+    path.mkdir(parents=True, exist_ok=True)
+    torch.save(model.cpu().eval(), path / "torch.pt")
+
 
 def faultsense(source):
     import joblib
-    sys.dont_write_bytecode=True
-    sys.path.insert(0,str(source.resolve()))
-    from faultsense import data,models
+
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(source.resolve()))
+    from faultsense import data, models
     from faultsense.features import aligned
-    data.DATA=source/"data"
-    raw,y,folds=data.load()
-    for name in ["cnn","gru"]:
-        bundle=joblib.load(source/"artifacts"/(name+".joblib"))
-        if name=="cnn":
-            mean,scale=bundle.mean,bundle.scale
-            register("fault",aligned(raw),y,folds,models.WIDTHS,mean,scale,heads=list(data.LEVELS))
+
+    data.DATA = source / "data"
+    raw, y, folds = data.load()
+    for name in ["cnn", "gru"]:
+        bundle = joblib.load(source / "artifacts" / (name + ".joblib"))
+        if name == "cnn":
+            mean, scale = bundle.mean, bundle.scale
+            register(
+                "fault",
+                aligned(raw),
+                y,
+                folds,
+                models.WIDTHS,
+                mean,
+                scale,
+                heads=list(data.LEVELS),
+            )
         else:
-            np.testing.assert_array_equal(mean,bundle.mean)
-            np.testing.assert_array_equal(scale,bundle.scale)
-        save("fault",name,nn.Sequential(bundle.model.encoder if name=="cnn" else Sequence(bundle.model.encoder),Pool(),bundle.model.head))
+            np.testing.assert_array_equal(mean, bundle.mean)
+            np.testing.assert_array_equal(scale, bundle.scale)
+        save(
+            "fault",
+            name,
+            nn.Sequential(
+                bundle.model.encoder
+                if name == "cnn"
+                else Sequence(bundle.model.encoder),
+                Pool(),
+                bundle.model.head,
+            ),
+        )
+
 
 class Sequence(nn.Module):
-    def __init__(self,gru):
+    def __init__(self, gru):
         super().__init__()
-        self.gru=gru
-    def forward(self,x):
-        return self.gru(x.transpose(1,2))[0].transpose(1,2)
+        self.gru = gru
+
+    def forward(self, x):
+        return self.gru(x.transpose(1, 2))[0].transpose(1, 2)
+
 
 class Pool(nn.Module):
-    def forward(self,x):
-        return torch.cat((x.mean(2),x.amax(2)),1)
+    def forward(self, x):
+        return torch.cat((x.mean(2), x.amax(2)), 1)
+
 
 def digits():
     from sklearn.datasets import load_digits
     from sklearn.model_selection import train_test_split
     from torchvision.models import resnet18
-    os.environ.setdefault("TORCH_HOME",str(ROOT.resolve()/"cache"))
+
+    os.environ.setdefault("TORCH_HOME", str(ROOT.resolve() / "cache"))
     seed()
-    x,y=load_digits(return_X_y=True)
-    train,held=train_test_split(np.arange(len(y)),test_size=.3,stratify=y,random_state=447)
-    val,test=train_test_split(held,test_size=.5,stratify=y[held],random_state=447)
-    x=nn.functional.interpolate(torch.tensor(x,dtype=torch.float32).view(-1,1,8,8)/16,size=64,mode="bilinear",align_corners=False)
-    register("digits",x.numpy(),y,dict(train=train,val=val,test=test),[10],np.array([.485,.456,.406])[:,None,None],np.array([.229,.224,.225])[:,None,None])
-    d=Data("digits","train")
-    dev=device()
-    net=resnet18(weights="DEFAULT").eval().to(dev)
-    net.fc=nn.Identity()
+    x, y = load_digits(return_X_y=True)
+    train, held = train_test_split(
+        np.arange(len(y)), test_size=0.3, stratify=y, random_state=447
+    )
+    val, test = train_test_split(
+        held, test_size=0.5, stratify=y[held], random_state=447
+    )
+    x = nn.functional.interpolate(
+        torch.tensor(x, dtype=torch.float32).view(-1, 1, 8, 8) / 16,
+        size=64,
+        mode="bilinear",
+        align_corners=False,
+    )
+    register(
+        "digits",
+        x.numpy(),
+        y,
+        dict(train=train, val=val, test=test),
+        [10],
+        np.array([0.485, 0.456, 0.406])[:, None, None],
+        np.array([0.229, 0.224, 0.225])[:, None, None],
+    )
+    d = Data("digits", "train")
+    dev = device()
+    net = resnet18(weights="DEFAULT").eval().to(dev)
+    net.fc = nn.Identity()
     with torch.no_grad():
-        features=torch.cat([net(torch.from_numpy(d.prep(i)).to(dev)).cpu() for i in np.array_split(np.arange(len(train)),40)])
+        features = torch.cat(
+            [
+                net(torch.from_numpy(d.prep(i)).to(dev)).cpu()
+                for i in np.array_split(np.arange(len(train)), 40)
+            ]
+        )
     net.cpu()
-    head=nn.Linear(512,10)
-    opt=torch.optim.AdamW(head.parameters(),lr=.01)
-    labels=torch.tensor(d.y[:,0])
+    head = nn.Linear(512, 10)
+    opt = torch.optim.AdamW(head.parameters(), lr=0.01)
+    labels = torch.tensor(d.y[:, 0])
     for _ in range(150):
         opt.zero_grad()
-        nn.functional.cross_entropy(head(features),labels).backward()
+        nn.functional.cross_entropy(head(features), labels).backward()
         opt.step()
-    net.fc=head
-    save("digits","resnet18",net)
-    write(ROOT/"digits/resnet18/train.json",dict(device=dev,epochs=150,seed=447))
+    net.fc = head
+    save("digits", "resnet18", net)
+    write(ROOT / "digits/resnet18/train.json", dict(device=dev, epochs=150, seed=447))
+
 
 def load(path):
-    return torch.load(path/"torch.pt",map_location="cpu",weights_only=False).eval()
+    return torch.load(path / "torch.pt", map_location="cpu", weights_only=False).eval()
 
-def validate(task,path,model=None):
-    d=Data(task)
-    g=onnx.load(path)
-    onnx.checker.check_model(g,full_check=True)
-    so=ort.SessionOptions()
-    so.intra_op_num_threads=1
-    s=ort.InferenceSession(str(path),so,providers=["CPUExecutionProvider"])
-    (inp,)=s.get_inputs()
-    (out,)=s.get_outputs()
-    errors=[]
+
+def validate(task, path, model=None):
+    d = Data(task)
+    g = onnx.load(path)
+    onnx.checker.check_model(g, full_check=True)
+    so = ort.SessionOptions()
+    so.intra_op_num_threads = 1
+    s = ort.InferenceSession(str(path), so, providers=["CPUExecutionProvider"])
+    (inp,) = s.get_inputs()
+    (out,) = s.get_outputs()
+    errors = []
     with torch.no_grad():
-        for n in (1,min(32,len(d.x))):
-            x=d.prep(slice(0,n))
-            z=s.run(None,{inp.name:x})[0]
-            if z.shape!=(n,sum(d.widths)) or not np.isfinite(z).all(): raise ValueError("Invalid logits")
+        for n in (1, min(32, len(d.x))):
+            x = d.prep(slice(0, n))
+            z = s.run(None, {inp.name: x})[0]
+            if z.shape != (n, sum(d.widths)) or not np.isfinite(z).all():
+                raise ValueError("Invalid logits")
             if model is not None:
-                ref=model(torch.from_numpy(x)).numpy()
-                np.testing.assert_allclose(ref,z,atol=1e-4,rtol=1e-5)
-                errors.append(float(abs(ref-z).max()))
-    write(path.with_suffix(".json"),dict(inputs=[inp.name,inp.type,inp.shape],output=[out.name,out.type,out.shape],ops=Counter(n.op_type for n in g.graph.node),parameters=sum(p.numel() for p in model.parameters()) if model is not None else read(path.with_name("fp32.json"))["parameters"],errors=errors,sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
+                ref = model(torch.from_numpy(x)).numpy()
+                np.testing.assert_allclose(ref, z, atol=1e-4, rtol=1e-5)
+                errors.append(float(abs(ref - z).max()))
+    write(
+        path.with_suffix(".json"),
+        dict(
+            inputs=[inp.name, inp.type, inp.shape],
+            output=[out.name, out.type, out.shape],
+            ops=Counter(n.op_type for n in g.graph.node),
+            parameters=sum(p.numel() for p in model.parameters())
+            if model is not None
+            else read(path.with_name("fp32.json"))["parameters"],
+            errors=errors,
+            sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+        ),
+    )
 
-def export(task,name,opset=17):
-    path=ROOT/task/name
-    model=load(path)
-    x=torch.from_numpy(Data(task).prep(slice(0,1)))
-    dst=path/"fp32.onnx"
-    torch.onnx.export(model,x,str(dst),opset_version=opset,dynamo=False,input_names=["x"],output_names=["logits"],dynamic_axes={k:{0:"batch"} for k in ["x","logits"]})
-    validate(task,dst,model)
+
+def export(task, name, opset=17):
+    path = ROOT / task / name
+    model = load(path)
+    x = torch.from_numpy(Data(task).prep(slice(0, 1)))
+    dst = path / "fp32.onnx"
+    torch.onnx.export(
+        model,
+        x,
+        str(dst),
+        opset_version=opset,
+        dynamo=False,
+        input_names=["x"],
+        output_names=["logits"],
+        dynamic_axes={k: {0: "batch"} for k in ["x", "logits"]},
+    )
+    validate(task, dst, model)
