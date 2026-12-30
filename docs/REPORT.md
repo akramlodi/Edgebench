@@ -1,5 +1,19 @@
 # EdgeBench study
 
+## TL;DR
+
+EdgeBench compared versions of two classifiers to find the best one to deploy under limits on latency, memory, size and accuracy. FaultSense detects hydraulic faults with very small models. Digits classifies handwritten digits with ResNet-18 and a small CNN.
+
+- **Deploy the fine-tuned FP32 CNN for FaultSense.** It scored 0.976 macro F1 on held-out data, with a worst P95 near 0.017 ms.
+- **Deploy the small static INT8 CNN for digits.** It scored 0.978 macro F1 on held-out data at 33 KiB, with a worst P95 near 0.06 ms. Fine-tuned ResNet-18 had higher validation F1, at 0.993, if accuracy matters more than speed.
+- **Both met their budgets on macOS and Linux.** Both also ran under a 32 MiB container limit. Plan for about 70 MiB of process memory on a real device.
+- **Quantization has to be measured for each model and platform.** INT8 made ResNet-18 about 5 times faster on macOS and halved its smallest working memory limit. It slowed the pruned CNN by about 7% on Linux.
+- **Pruning traded accuracy for size and speed.** With equal training it lowered macro F1 by 0.028 on the CNN and 0.013 on ResNet-18. Pruned ResNet-18 kept a quarter of its parameters and ran about 3 times faster.
+- **Distillation did not help** on either task with the one group of settings tried.
+- **Runtime defaults are not always best.** Full graph optimization made FP32 ResNet-18 about 7% slower on macOS. More threads helped ResNet-18 on both platforms.
+
+The results come from one M4 MacBook Air and containers running on it. They do not cover real edge hardware, power use or long-term heat. ONNX Runtime GRU latency was unstable and is reported as inconclusive.
+
 ## Results
 
 The [native study](native/README.md) covers 30 configurations with three fresh-process repetitions on an M4 MacBook Air. The [Linux study](linux/README.md) uses an ARM64 Colima VM with cgroup v2. Follow-up Linux runs cover [stress and thread scaling](linux-stress/README.md) and [small memory caps](linux-memory/README.md). The [compression study](compression/README.md) adds controls with equal training and extends pruning and distillation to ResNet-18. The tables show validation quality and conservative tail latency across repetitions. The [methodology](METHODS.md) defines the measurements and limitations.

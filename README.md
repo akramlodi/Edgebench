@@ -1,8 +1,42 @@
 # EdgeBench
 
-EdgeBench is a local Python CLI for comparing trained classifiers under latency, memory, storage and quality constraints. It exports PyTorch models, verifies ONNX logits, measures CPU inference in fresh processes and ranks deployment candidates on validation data.
+EdgeBench is a local Python CLI that helps you decide which version of a trained classifier to deploy on a small device, given limits on latency, memory, size and accuracy.
 
-[Measured results](docs/REPORT.md) · [macOS tables](docs/native/README.md) · [ARM64 Linux tables](docs/linux/README.md) · [Methodology](docs/METHODS.md) · [Roadmap](ROADMAP.md)
+- **Convert.** Export PyTorch models to ONNX and check that the outputs match.
+- **Shrink.** Quantize to INT8, prune channels, fine-tune, or distill a smaller student.
+- **Measure.** Benchmark latency, memory, throughput, accuracy and deadline misses in fresh processes, on macOS or in resource-limited ARM64 Linux containers.
+- **Choose.** Rank candidates on validation data under your budgets, explain the choice and confirm it on held-out data.
+
+[Measured results](docs/REPORT.md) · [macOS tables](docs/native/README.md) · [ARM64 Linux tables](docs/linux/README.md) · [Compression tables](docs/compression/README.md) · [Methodology](docs/METHODS.md) · [Roadmap](ROADMAP.md)
+
+## What we tested
+
+The study uses two classification tasks. FaultSense detects hydraulic system faults from sensor data with very small CNN and GRU models. Digits classifies handwritten digits with ResNet-18 and a small CNN.
+
+| Experiment | Question |
+|:---|:---|
+| FP32 and INT8 | Does quantization make a model faster, and what does it cost in accuracy? |
+| Pruning and distillation | Do they beat training a model properly in the first place? |
+| Runtime settings | Do threads, batching or graph optimization help? |
+| Linux resource limits | What happens with 1 to 4 CPUs, little memory or a busy machine? |
+| Sustained load | Does latency drift over about 50 seconds of continuous inference? |
+
+Every benchmark configuration ran three times in a fresh process or container.
+
+## What we found
+
+| Recommended model | Held-out macro F1 | Size | Worst P95, macOS | Worst P95, Linux |
+|:---|---:|---:|---:|---:|
+| FaultSense: fine-tuned CNN, FP32 | 0.976 | 27.6 KiB | 0.017 ms | 0.016 ms |
+| Digits: small CNN, static INT8 | 0.978 | 32.7 KiB | 0.057 ms | 0.059 ms |
+
+- **Quantization depends on the model and platform.** INT8 made ResNet-18 about 5 times faster on macOS, but slowed the pruned CNN on Linux.
+- **Pruning saved size and time but cost accuracy.** It first appeared to improve accuracy. Giving the unpruned model the same extra training showed that the gain came from the training.
+- **Distillation did not help** on either task with the one group of settings tried.
+- **A small model can beat a compressed large one.** The small digits CNN was about 14 times faster than INT8 ResNet-18.
+- **Default settings are not always fastest.** Full graph optimization made FP32 ResNet-18 about 7% slower on macOS.
+
+All timings come from one M4 MacBook Air. The containers limit CPU and memory but do not reproduce a real edge device, and power and long-term heat were not measured. Digits is an easy task, so the small-model result may not carry over to harder ones. See the [full report](docs/REPORT.md) for evidence and caveats.
 
 ## Quick start
 
