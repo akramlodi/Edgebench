@@ -1,0 +1,24 @@
+[[group]]
+models = ["fault/cnn/torch","fault/cnn/fp32","fault/cnn/static","fault/gru/torch","fault/gru/fp32","fault/gru/dynamic","fault/scratch/fp32","fault/scratch/static","fault/distilled/fp32","fault/distilled/static","fault/pruned/fp32","fault/tuned/fp32","fault/tuned/static","digits/resnet18/torch","digits/resnet18/fp32","digits/resnet18/static"]
+
+[[group]]
+models = ["fault/cnn/fp32","digits/resnet18/fp32"]
+[ group.grid ]
+threads = [2,4]
+
+[[group]]
+models = ["fault/cnn/fp32","digits/resnet18/fp32"]
+[group.grid]
+graph = ["disable_all","enable_basic","enable_extended"]
+
+[[group]]
+models = ["fault/cnn/fp32","digits/resnet18/fp32"]
+[group.grid]
+mode = ["parallel"]
+inter = [2]
+
+[[group]]
+models = ["fault/cnn/fp32","digits/resnet18/fp32"]
+[group.grid]
+batch = [8]
+iterations = [1000]

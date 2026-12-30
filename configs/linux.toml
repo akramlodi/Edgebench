@@ -1,0 +1,26 @@
+[settings]
+deadline = 0.1
+iterations = 5000
+
+[[group]]
+models = ["fault/cnn/fp32","fault/cnn/static"]
+[group.grid]
+cpus = [1,2,4]
+memory = [256,512,1024]
+
+[[group]]
+models = ["fault/cnn/fp32","fault/cnn/static"]
+[group.grid]
+cpus = [1]
+memory = [256]
+busy = [1]
+pressure = [0,128]
+iterations = [50000]
+
+[[group]]
+models = ["fault/cnn/fp32","fault/cnn/static"]
+[group.grid]
+cpus = [1]
+memory = [256]
+pressure = [128]
+iterations = [50000]
