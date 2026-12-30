@@ -96,6 +96,31 @@ def charts(folder, dest, task, rows, front, reps):
     plt.close(fig)
 
 
+def failures(plan, trials):
+    """List every configuration with a failed repetition and its first error."""
+    errors = {}
+    for t in trials:
+        if "error" in t:
+            errors.setdefault(int(t["file"].split("-")[0]), []).append(t["error"])
+    if not errors:
+        return []
+    lines = [
+        "",
+        "## Failed configurations",
+        "",
+        "| ID | Configuration | Failed repetitions | First error |",
+        "|---:|:---|---:|:---|",
+    ]
+    for i, found in sorted(errors.items()):
+        c = plan["trials"][i]
+        # The last stderr line names the exception in a Python traceback.
+        cause = (found[0].strip().splitlines() or ["unknown"])[-1].replace("|", "/")
+        lines.append(
+            f"| {i} | {c['task']} {label(c)} | {len(found)} of {plan['reps']} | {cause[:160]} |"
+        )
+    return lines
+
+
 def generate(folder, dest):
     plan = read(folder / "plan.json")
     rows = list(results(folder))
@@ -147,4 +172,5 @@ def generate(folder, dest):
             lines.append(
                 f"| {r['id']} | {label(r['config'])} | {r['accuracy']:.4f} | {r['f1']:.4f} | {r['size']:.5f} | {r['rss']:.1f} | {r['p50']:.5f} | {r['p95']:.5f} | {r['p99']:.5f} | {r['throughput']:.0f} | {100 * r['misses']:.3f} |"
             )
+    lines += failures(plan, trials)
     (dest / "README.md").write_text("\n".join(lines) + "\n")

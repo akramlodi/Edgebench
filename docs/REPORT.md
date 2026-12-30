@@ -2,7 +2,7 @@
 
 ## Results
 
-The [native study](native/README.md) covers 30 configurations with three fresh-process repetitions on an M4 MacBook Air. The [Linux study](linux/README.md) uses an ARM64 Colima VM with cgroup v2. The tables show validation quality and conservative tail latency across repetitions. The [methodology](METHODS.md) defines the measurements and limitations.
+The [native study](native/README.md) covers 30 configurations with three fresh-process repetitions on an M4 MacBook Air. The [Linux study](linux/README.md) uses an ARM64 Colima VM with cgroup v2. Follow-up Linux runs cover [stress and thread scaling](linux-stress/README.md) and [small memory caps](linux-memory/README.md). The tables show validation quality and conservative tail latency across repetitions. The [methodology](METHODS.md) defines the measurements and limitations.
 
 ### Native deployment decisions
 
@@ -15,8 +15,8 @@ For digits, the budget allowed P95 ≤ 3 ms, RSS ≤ 160 MiB, size ≤ 16 MiB an
 - FaultSense CNN static quantization reduced the ONNX artifact from 0.02691 to 0.01314 MiB and worst P95 from 0.02287 to 0.01733 ms. Validation F1 changed from 0.9264 to 0.9260. CPU profiling showed QLinearConv and QGemm alongside conversion and floating-point operations.
 - GRU dynamic quantization reduced size from 0.02424 to 0.02337 MiB. Worst P95 moved from 0.08658 to 0.08754 ms, while mean P50 rose 27% from 0.05237 to 0.06646 ms. Per-repetition P50 was 0.048, 0.057 and 0.052 ms for FP32 against 0.086, 0.057 and 0.057 ms for dynamic. The recurrent kernel remained floating point, with DynamicQuantizeMatMul in the classifier. Dynamic quantization showed no speed benefit here and may be slower. The size of any slowdown needs more repetitions, because one repetition accounts for most of the difference.
 - Static ResNet-18 reduced artifact size from 42.65 to 10.78 MiB and worst P95 from 7.027 to 1.291 ms. Validation accuracy rose from 94.44% to 95.93% on this split. The profile includes quantized convolutions and adds plus remaining floating-point operations. The measured accuracy change is specific to this probe and split.
-- The independently trained 16-channel student achieved 0.8873 validation F1. Distillation achieved 0.8526 with the same capacity and training seed. This run provides no evidence of a distillation benefit. Repeating training seeds would help establish variability.
-- Channel pruning reduced the CNN from 6,894 to 2,686 parameters. Validation F1 fell to 0.5634 before fine-tuning and recovered to 0.9496 afterward. Static quantization of the tuned model reduced size from 0.01109 to 0.00867 MiB and F1 to 0.9350. Its P50 ranged from 0.009 to 0.014 ms against 0.012 to 0.013 ms for FP32, so no speed benefit was established. Fine-tuning materially affected the quality comparison.
+- The independently trained 16-channel student achieved 0.8873 validation F1. Distillation achieved 0.8526 with the same capacity and training seed. Repeating both across [ten seeds](evidence/fault/distillation-seeds.json) gave a mean of 0.8528 for distillation against 0.8753 from scratch. The paired difference was -0.023 with a 95% interval of ±0.018, and distillation scored lower on eight seeds. At this temperature, weighting and epoch budget, distillation hurt validation F1. Other settings were not tried.
+- Channel pruning reduced the CNN from 6,894 to 2,686 parameters. Validation F1 fell to 0.5634 before fine-tuning and recovered to 0.9496 afterward. Natively, static quantization of the tuned model reduced size from 0.01109 to 0.00867 MiB and F1 to 0.9350. Its P50 ranged from 0.009 to 0.014 ms against 0.012 to 0.013 ms for FP32, so no speed benefit was established. Fine-tuning materially affected the quality comparison.
 
 ### Runtime interpretation
 
@@ -30,25 +30,49 @@ It depends on the model. Static quantization helped the original CNN: P50 was lo
 
 The [static profile](evidence/fault/cnn/static.enable_all.profile.json) explains the limited gain. After the first call, the two convolutions fell from roughly 24 to 12 microseconds per inference, while quantize, dequantize and transpose steps added roughly 14. Kernel durations are recorded in whole microseconds with profiling enabled, so they indicate where time goes and do not replace the timed results. The totals in the profile files include a much slower first call.
 
-For the tuned CNN, quantization cost 0.015 F1 without an established speed gain. For the GRU, the recurrent kernel stayed in floating point and there was no benefit. ResNet-18 has far more convolution work to offset the conversion steps, and its worst P95 fell by about 82%.
+For the tuned CNN, quantization cost 0.015 F1 without a speed gain, and was slightly slower on Linux. For the GRU, the recurrent kernel stayed in floating point and there was no benefit. ResNet-18 has far more convolution work to offset the conversion steps, and its worst P95 fell by about 82%.
 
 ## Scope
 
-These measurements cover one training seed and one development machine. FaultSense uses one test rig and pre-aligned cycles. Digits uses a frozen ImageNet backbone with a new linear classifier on 64×64 images. It measures digit classification quality, not ImageNet quality. No power, thermal or real-time guarantees were measured. Consult the Linux results for quota and pressure behavior.
+These measurements cover one development machine. Published models use one training seed. Only the student comparison was repeated across seeds. FaultSense uses one test rig and pre-aligned cycles. Digits uses a frozen ImageNet backbone with a new linear classifier on 64×64 images. It measures digit classification quality, not ImageNet quality. No power, thermal or real-time guarantees were measured. Consult the Linux results for quota and pressure behavior.
 
 - Native measurements overlapped with development activity on the same machine.
-- Most FaultSense repetitions timed well under one second of inference. They do not represent sustained load or thermal behavior.
-- The distillation comparison used one seed and cannot settle whether distillation helps.
+- Most native FaultSense repetitions timed well under one second of inference. They do not represent sustained load or thermal behavior.
 
 ## Linux deployment
 
 The [Linux table](linux/README.md) includes 28 configurations and 84 container runs. Each run verified the ARM64 architecture, CPU quota and memory cap using cgroup v2. The quota matrix covers 1, 2 and 4 CPUs at 256, 512 and 1,024 MiB for the FaultSense CNN. ResNet-18 was tested at one CPU and 256 or 512 MiB.
 
-Three limits apply to this matrix. Every configuration used one inference thread, so it cannot show scaling from additional CPUs. Container memory peaked near 169 MiB, so no memory limit was reached and out-of-memory handling was not exercised. The tuned CNN selected in the native study was not measured on Linux.
+Three limits apply to this first matrix. Every configuration used one inference thread, so it cannot show scaling from additional CPUs. Container memory peaked near 169 MiB, so no memory limit was reached. It omits the tuned CNN. The follow-up study below addresses all three.
 
 At one CPU and 256 MiB, static CNN had 0.0143 ms worst P95 versus 0.0168 ms for FP32. Each missed the 0.1 ms deadline once in 15,000 calls, a worst-repetition rate of 0.02%. Under one background CPU worker and 128 MiB of allocated memory, static reached 0.0150 ms and 0.08% worst misses. FP32 reached 0.0180 ms and 0.26% worst misses. With the background CPU worker alone the order reversed, at 0.36% for static and 0.05% for FP32. These rates vary between short runs and do not establish which variant misses fewer deadlines.
 
 At one CPU and 256 MiB, static ResNet-18 reached 1.141 ms worst P95 and 92.4 MiB peak process RSS. FP32 reached 5.799 ms and 112.7 MiB. At the Linux 5 ms deadline, worst miss rates were 0.1% and 96.2%, respectively. Static is the measured choice for this budget. The virtual machine and macOS results should be interpreted separately.
+
+### Follow-up: tuned model, threads and sustained load
+
+The [stress study](linux-stress/README.md) completed all 17 configurations with three repetitions each.
+
+- **Tuned CNN.** At one CPU and 256 MiB it reached 0.0102 ms worst P95 against 0.0156 ms for the original CNN, with higher validation F1. With a background CPU worker, worst P95 was 0.0115 ms and worst misses of the 0.1 ms deadline were 0.04%.
+- **Quantizing the tuned CNN.** Static P50 was slightly higher than FP32 in every repetition, at 0.0093 to 0.0097 ms against 0.0089 to 0.0090 ms. It also lost 0.015 F1. FP32 is the better choice for this model.
+- **Thread scaling.** With threads matched to the CPU quota, ResNet-18 FP32 mean P50 fell from 4.96 to 2.72 to 1.85 ms at 1, 2 and 4 CPUs. Static fell from 0.81 to 0.60 to 0.48 ms. The tuned CNN gained nothing, and its worst P95 was higher with four threads.
+- **Sustained load.** Static ResNet-18 ran for about 50 seconds of continuous inference per repetition. P95 stayed between 0.815 and 0.857 ms in every sixth of each run, with no upward drift. The slowest single call took 5.1 ms, and 0.002% of calls missed the 5 ms deadline in the worst repetition. This is too short to characterize thermal behavior.
+
+### Follow-up: minimum memory
+
+The [memory study](linux-memory/README.md) lowered the container cap until models failed. Failures were consistent across all three repetitions and Docker reported each as an out-of-memory kill.
+
+| Model | Killed at | Smallest cap that ran |
+|:---|---:|---:|
+| Tuned CNN FP32 and static | 24 MiB | 32 MiB |
+| ResNet-18 static | 48 MiB | 64 MiB |
+| ResNet-18 FP32 | 96 MiB | 128 MiB |
+
+Static quantization halved the smallest working cap for ResNet-18 and made no difference for the tuned CNN, where the runtime dominates. Latency at the smallest working caps was close to that at larger ones. These caps are optimistic for a real device. Process RSS exceeds them, at about 66 MiB for the tuned CNN, because cached library pages already resident in the VM are not charged to the container. Plan device memory from RSS.
+
+### Linux deployment decisions
+
+The native budgets were applied to the one CPU, 256 MiB results. They selected the same two models. Validation chose the [tuned FP32 CNN](evidence/linux-fault-0.selection.json) and [static ResNet-18](evidence/linux-digits-11.selection.json). On held-out data the [CNN](evidence/linux-fault-0.selection.test.json) had 0.0099 ms P95, 0.004% misses and 0.9169 macro F1. [ResNet-18](evidence/linux-digits-11.selection.test.json) had 0.884 ms P95, no misses and 95.56% accuracy. The same artifacts were already confirmed on this test split in the native study, so these runs confirm Linux latency and identical quality. They are not new evidence of generalization.
 
 ## Evidence
 

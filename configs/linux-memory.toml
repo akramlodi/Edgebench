@@ -1,0 +1,16 @@
+# Small memory caps. Some configurations are expected to be OOM killed.
+[settings]
+cpus = 1
+
+[[group]]
+models = ["fault/tuned/fp32","fault/tuned/static"]
+[group.grid]
+memory = [16,24,32,48]
+deadline = [0.1]
+
+[[group]]
+models = ["digits/resnet18/fp32","digits/resnet18/static"]
+[group.grid]
+memory = [48,64,96,128,160]
+deadline = [5.0]
+iterations = [500]

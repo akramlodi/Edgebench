@@ -10,6 +10,6 @@
 
 Initial inspection found an empty main, Apple M4 with 16 GiB and MPS, Python 3.12 ARM64, torch 2.10 and ORT 1.32 CPU. FaultSense f0e53fc contains trusted local bundles and grouped splits. The dynamic registry omits GRU. A dedicated Colima profile supplies the missing Linux environment.
 
-Future work includes repeated training seeds, longer thermal soaks, a modern exporter once GRU parity is confirmed, and device-specific experiments on real target hardware. Consider quantization-aware training if a validation budget requires it.
+Future work includes other distillation settings, longer thermal soaks, a modern exporter once GRU parity is confirmed, and device-specific experiments on real target hardware. Consider quantization-aware training if a validation budget requires it.
 
-All five acceptance gates passed. The native study completed 90 runs and the ARM64 Linux study completed 84 runs. Both native selections were confirmed on held-out data. Reports and evidence are in `docs/`. The repository remains local until explicitly published.
+All five acceptance gates passed. The native study completed 90 runs and the ARM64 Linux study completed 84 runs. Both native selections were confirmed on held-out data. Reports and evidence are in `docs/`. A follow-up Linux study added 51 stress runs and 54 small-memory runs, and the student comparison was repeated across ten seeds. The repository is published at https://github.com/akramlodi/Edgebench.

@@ -1,0 +1,93 @@
+{
+  "winner": {
+    "id": 0,
+    "config": {
+      "batch": 1,
+      "threads": 1,
+      "inter": 1,
+      "mode": "sequential",
+      "graph": "enable_all",
+      "warmup": 50,
+      "iterations": 50000,
+      "seed": 447,
+      "deadline": 0.1,
+      "split": "val",
+      "cpus": 1,
+      "memory": 256,
+      "task": "fault",
+      "model": "tuned",
+      "variant": "fp32"
+    },
+    "env": {
+      "os": "Linux-6.8.0-117-generic-aarch64-with-glibc2.41",
+      "arch": "aarch64",
+      "cpu": "",
+      "cores": 4,
+      "ram": 3040342016,
+      "python": "3.12.16",
+      "numpy": "2.3.5",
+      "runtime": "1.32.0",
+      "time": 1798640847.1333287
+    },
+    "size": 0.011092185974121094,
+    "parameters": 2686,
+    "sha256": "643597b69650263eaf54620947bd9d3f4e502937ce7a20633ce7e094a9012177",
+    "rss": 67.6640625,
+    "overhead": 34.8515625,
+    "baseline": 32.815104166666664,
+    "load": 1.8364770000000001,
+    "cold": 2.0488123333333332,
+    "p50": 0.008944666666666665,
+    "p95": 0.010208,
+    "p99": 0.022293250000000254,
+    "mean": 0.009469139426666665,
+    "std": 0.05924840686351482,
+    "pre": 0.0038393193333333335,
+    "post": 0.006606068806666667,
+    "pipeline95": 0.022209,
+    "throughput": 49143.71951451568,
+    "cpu": 98.90108773421424,
+    "misses": 0.00014,
+    "stable": true,
+    "predictions": "ecc880bffee449f838093fb90efe699f7b4d2d40cfc84b2e00b7c2f6218d1e17",
+    "accuracy": 0.9496644295302014,
+    "f1": 0.9496246335248579,
+    "head_f1": [
+      1.0,
+      0.9740187949143173,
+      0.9968755282747203,
+      0.827604210910394
+    ],
+    "cgroup": {
+      "cpu_max": [
+        100000,
+        100000
+      ],
+      "memory_max": 268435456,
+      "peak": 36630528,
+      "cpu_stat": "usage_usec 1231128\nuser_usec 1214168\nsystem_usec 16960\ncore_sched.force_idle_usec 0\nnr_periods 12\nnr_throttled 3\nthrottled_usec 358433\nnr_bursts 0\nburst_usec 0\n",
+      "events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+    },
+    "cgroup_peak_mib": 34.93359375,
+    "p95_runs": [
+      0.010001,
+      0.010208,
+      0.010042
+    ]
+  },
+  "limits": {
+    "p95": 0.1,
+    "rss": 100.0,
+    "size": 0.03,
+    "f1": 0.9,
+    "misses": 0.01
+  },
+  "objective": "f1",
+  "eligible": 4,
+  "pareto": [
+    0,
+    1,
+    2
+  ],
+  "reason": "Best f1 among 4 stable feasible configurations, ties favor F1 then P95, RSS and size"
+}

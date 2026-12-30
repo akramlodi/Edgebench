@@ -1,0 +1,67 @@
+# Tuned CNN on Linux, threads matched to CPU quota, stress and sustained load.
+[settings]
+deadline = 0.1
+iterations = 50000
+
+[[group]]
+models = ["fault/tuned/fp32","fault/tuned/static","fault/cnn/fp32","fault/cnn/static"]
+[group.grid]
+cpus = [1]
+memory = [256]
+
+[[group]]
+models = ["fault/tuned/fp32","fault/tuned/static"]
+[group.grid]
+cpus = [1]
+memory = [256]
+busy = [1]
+pressure = [0,128]
+
+[[group]]
+models = ["fault/tuned/fp32"]
+[group.grid]
+cpus = [2]
+memory = [256]
+threads = [2]
+
+[[group]]
+models = ["fault/tuned/fp32"]
+[group.grid]
+cpus = [4]
+memory = [256]
+threads = [4]
+
+[[group]]
+models = ["digits/resnet18/fp32","digits/resnet18/static"]
+[group.grid]
+cpus = [1]
+memory = [256]
+deadline = [5.0]
+iterations = [2000]
+
+[[group]]
+models = ["digits/resnet18/fp32","digits/resnet18/static"]
+[group.grid]
+cpus = [2]
+memory = [256]
+threads = [2]
+deadline = [5.0]
+iterations = [2000]
+
+[[group]]
+models = ["digits/resnet18/fp32","digits/resnet18/static"]
+[group.grid]
+cpus = [4]
+memory = [256]
+threads = [4]
+deadline = [5.0]
+iterations = [2000]
+
+# About one minute of continuous inference per repetition.
+[[group]]
+models = ["digits/resnet18/static"]
+[group.grid]
+cpus = [1]
+memory = [512]
+deadline = [5.0]
+iterations = [60000]

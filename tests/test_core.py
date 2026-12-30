@@ -95,6 +95,21 @@ def test_export_quantize_and_select(tmp_path, monkeypatch):
     assert runner.invoke(main, ["confirm", str(decision)]).exit_code == 1
 
 
+def test_report_lists_failures():
+    from edgebench.report import failures
+
+    c = DEFAULT | dict(task="a", model="b", variant="fp32", cpus=1, memory=16)
+    trials = [
+        {"file": "0-0.json"},
+        {"file": "1-0.json", "error": "OOM killed exit status 137"},
+        {"file": "1-1.json", "error": "Traceback\nValueError: x|y"},
+    ]
+    plan = dict(trials=[c, c], reps=2)
+    assert failures(plan, trials[:1]) == []
+    (row,) = failures(plan, trials)[5:]
+    assert row.startswith("| 1 | a b fp32 1c 16MiB | 2 of 2 | OOM killed")
+
+
 class Unsupported(torch.nn.Module):
     def forward(self, x):
         return torch.linalg.svd(x, full_matrices=False)[0][:, :2]

@@ -85,11 +85,14 @@ docker build --platform linux/arm64 -t edgebench:local .
 edgebench benchmark configs/linux.toml linux
 edgebench report linux work/reports/linux
 edgebench select linux fault --cpus 1 --memory 256 --objective p95
+edgebench benchmark configs/linux-stress.toml linux-stress
+edgebench benchmark configs/linux-memory.toml linux-memory
+edgebench report linux-memory work/reports/linux-memory
 colima stop edgebench
 unset DOCKER_CONTEXT
 ```
 
-Use the existing engine directly on ARM64 Linux. The image contains only the CPU inference dependencies. Rebuild it when changing worker code. The launcher bind-mounts `work/`, disables networking during trials, sets memory and swap limits and cleans up each container. A Docker build requires network access. The full Linux matrix needs the CNN and ResNet-18 FP32 and static variants. Failed configurations leave JSON diagnostics. A partially successful matrix can still be reported.
+Use the existing engine directly on ARM64 Linux. The image contains only the CPU inference dependencies. Rebuild it when changing worker code. The launcher bind-mounts `work/`, disables networking during trials, sets memory and swap limits and cleans up each container. A Docker build requires network access. The full Linux matrix needs the CNN and ResNet-18 FP32 and static variants. The stress and memory configurations also need the tuned CNN. The memory run is expected to exit nonzero, because some caps are too small for the models. Reports list those failures. Failed configurations leave JSON diagnostics. A partially successful matrix can still be reported.
 
 ## Extend EdgeBench
 

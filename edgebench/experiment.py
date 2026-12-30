@@ -104,7 +104,7 @@ def execute(c, out, timeout=300):
     except (OSError, subprocess.SubprocessError, RuntimeError) as exc:
         msg = str(exc)
         if isinstance(exc, subprocess.CalledProcessError):
-            msg = exc.stderr[-1200:] or msg
+            msg = exc.stderr[-1200:] or f"exit status {exc.returncode}"
             if container and exc.returncode == 137:
                 try:
                     state = subprocess.run(
